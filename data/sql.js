@@ -117,7 +117,7 @@ ECO.course('sql', {
         'Агрегатные функции вычисляют одно значение по многим строкам: `COUNT()` считает строки, `SUM()` складывает, `AVG()` находит среднее, `MIN()` и `MAX()` — наименьшее и наибольшее значения.\n\nС помощью `AS` дайте столбцу результата понятное имя: `SELECT AVG(score) AS average FROM Students;`.',
         'Функсияҳои ҷамъбастӣ аз бисёр сатрҳо як қимат ҳисоб мекунанд: `COUNT()` сатрҳоро мешуморад, `SUM()` ҷамъ мекунад, `AVG()` миёнаро меёбад, `MIN()` ва `MAX()` хурдтарин ва калонтарин қиматҳоро меёбанд.\n\nБо `AS` ба сутуни натиҷа номи равшан диҳед: `SELECT AVG(score) AS average FROM Students;`.'
       ],
-      code: 'SELECT COUNT(*) AS students,\n       AVG(score) AS average,\n       MIN(score) AS lowest,\n       MAX(score) AS highest\nFROM Students;',
+      code: 'SELECT COUNT(*) AS students,\n       ROUND(AVG(score), 1) AS average,\n       MIN(score) AS lowest,\n       MAX(score) AS highest\nFROM Students;',
       q: [['Which function finds the average?', 'Какая функция находит среднее?', 'Кадом функсия миёнаро меёбад?'],
         ['SUM()', 'AVG()', 'MID()'], 1],
       x: [['Count all rows.', 'Посчитайте все строки.', 'Ҳамаи сатрҳоро шуморед.'], 'SELECT ___(*) FROM Students;', ['COUNT']]
@@ -129,7 +129,7 @@ ECO.course('sql', {
         '`GROUP BY` объединяет строки с одинаковым значением в группы, чтобы агрегатные функции считались для каждой группы. Например, количество учеников в каждом городе.\n\nДля фильтрации групп используйте `HAVING` (а не `WHERE`): `HAVING COUNT(*) > 1`.',
         '`GROUP BY` сатрҳоро бо қимати якхела ба гурӯҳҳо ҷамъ мекунад, то функсияҳои ҷамъбастӣ барои ҳар гурӯҳ ҳисоб шаванд. Масалан, шумораи хонандагон дар ҳар шаҳр.\n\nБарои филтри гурӯҳҳо `HAVING`-ро (на `WHERE`) истифода баред: `HAVING COUNT(*) > 1`.'
       ],
-      code: 'SELECT city, COUNT(*) AS students, AVG(score) AS average\nFROM Students\nGROUP BY city\nORDER BY students DESC;',
+      code: 'SELECT city, COUNT(*) AS students, ROUND(AVG(score), 1) AS average\nFROM Students\nGROUP BY city\nORDER BY students DESC;',
       q: [['Which keyword filters groups?', 'Какое слово фильтрует группы?', 'Кадом калима гурӯҳҳоро филтр мекунад?'],
         ['WHERE', 'HAVING', 'FILTER'], 1],
       x: [['Group the rows by city.', 'Сгруппируйте строки по городу.', 'Сатрҳоро аз рӯи шаҳр гурӯҳбандӣ кунед.'], 'SELECT city, COUNT(*) FROM Students ___ BY city;', ['GROUP']]

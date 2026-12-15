@@ -81,7 +81,7 @@ ECO.course('html', {
         'Изображения добавляются пустым элементом `<img>`. Атрибут `src` — путь или адрес файла изображения. Атрибут `alt` — короткое описание картинки: он показывается, если картинка не загрузилась, и читается программами для незрячих.\n\nРазмер задаётся атрибутами `width` и `height` (или с помощью CSS).',
         'Тасвирҳо бо элементи холии `<img>` илова карда мешаванд. Атрибути `src` роҳ ё суроғаи файли тасвир аст. Атрибути `alt` тавсифи кӯтоҳи тасвир аст: агар тасвир бор нашавад, нишон дода мешавад ва барномаҳо барои нобиноён онро мехонанд.\n\nАндозаро бо `width` ва `height` (ё бо CSS) муайян кунед.'
       ],
-      code: '<h2>Our planet</h2>\n<img src="https://upload.wikimedia.org/wikipedia/commons/thumb/9/97/The_Earth_seen_from_Apollo_17.jpg/320px-The_Earth_seen_from_Apollo_17.jpg" alt="Planet Earth seen from space" width="240">\n<p>Change the width to 120 and run again.</p>',
+      code: '<h2>Mountains</h2>\n<img src="https://picsum.photos/id/1018/400/260" alt="Mountains and a green valley" width="240">\n<p>Change the width to 120 and run again.</p>',
       q: [['Why do we use the alt attribute?', 'Зачем нужен атрибут alt?', 'Атрибути alt барои чӣ лозим аст?'],
         [['To describe the image', 'Чтобы описать изображение', 'Барои тавсифи тасвир'], ['To make the image bigger', 'Чтобы увеличить изображение', 'Барои калон кардани тасвир'], ['To add a border', 'Чтобы добавить рамку', 'Барои илова кардани ҳошия']], 0],
       x: [['Set the image file.', 'Укажите файл изображения.', 'Файли тасвирро муайян кунед.'], '<img ___="cat.jpg" alt="A cat">', ['src']]
