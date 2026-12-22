@@ -74,7 +74,7 @@ function renderStatic() {
       </div>
       <div class="band-code">
         <div class="code-title">${esc(t('exampleOf', { name: c.name }))}</div>
-        <pre><code>${esc(c.lessons[0].code)}</code></pre>
+        <pre class="hl-code"><code>${ECO.highlight(c.lessons[0].code, ECO.langOf(id))}</code></pre>
         <a class="btn green small" href="#tryit/${id}/0">${esc(t('tryItBtn'))}</a>
       </div>
     </section>`;
@@ -154,6 +154,12 @@ function route() {
   } else if (parts[0] === 'exercises') {
     renderExercises();
     showView('exercisesView');
+  } else if (parts[0] === 'test' && lessons[parts[1]] && courses[parts[1]].full) {
+    renderTest(parts[1]);
+    showView('testView');
+  } else if (parts[0] === 'dashboard') {
+    renderDashboard();
+    showView('dashboardView');
   } else if (parts[0] === 'tutor') {
     showView('tutorView');
   } else if (parts[0] === 'search') {
@@ -218,7 +224,8 @@ function renderLesson(id, index) {
   const lesson = list[index];
   $('#sidebarTitle').textContent = t('tutorialOf', { name: course.name });
   $('#lessonLinks').innerHTML = list.map((item, n) =>
-    `<a class="lesson-link${n === index ? ' active' : ''}" ${n === index ? 'aria-current="page"' : ''} href="${lessonLink(id, n)}">${esc(tr(item.t))}</a>`).join('');
+    `<a class="lesson-link${n === index ? ' active' : ''}" ${n === index ? 'aria-current="page"' : ''} href="${lessonLink(id, n)}">${esc(tr(item.t))}</a>`).join('')
+    + (course.full ? `<a class="lesson-link test-link" href="#test/${id}">📝 ${esc(t('courseTest'))}</a>` : '');
   $('#lessonSearch').value = '';
 
   const canRun = ['web', 'python', 'sql', 'cpp'].includes(course.run);
@@ -229,7 +236,7 @@ function renderLesson(id, index) {
     <div class="lesson-body">${rich(body)}</div>
     <div class="example">
       <h2>${esc(t('example'))}</h2>
-      <pre><code>${esc(lesson.code)}</code></pre>
+      <pre class="hl-code"><code>${ECO.langOf(id) ? ECO.highlight(lesson.code, ECO.langOf(id)) : esc(lesson.code)}</code></pre>
       <div class="row">
         ${canRun ? `<a class="btn green" href="#tryit/${id}/${index}">${esc(t('tryItBtn'))}</a>` : ''}
         <button class="btn outline small" type="button" id="copyExample">${esc(t('copy'))}</button>
@@ -315,6 +322,14 @@ function renderLesson(id, index) {
   setPager($('#nextTop'), id, index + 1, 'next');
   setPager($('#prevLesson'), id, index - 1, 'prev');
   setPager($('#nextLesson'), id, index + 1, 'next');
+  if (course.full && index === list.length - 1) {
+    for (const a of [$('#nextTop'), $('#nextLesson')]) {
+      a.textContent = t('takeTest');
+      a.href = '#test/' + id;
+      a.classList.remove('disabled');
+      a.removeAttribute('aria-disabled');
+    }
+  }
   document.title = `${tr(lesson.t)} — ${course.name} | ECOCODE`;
 }
 
@@ -362,6 +377,7 @@ function openTryit({ course = null, index = 0, mode = null }) {
     $('#tryitBack').href = lessonLink(course, index);
     $('#modeWrap').hidden = true;
     editor.value = lesson.code;
+    syncEditor();
   } else {
     const saved = savedLab();
     const chosen = mode || saved.mode || 'web';
@@ -372,6 +388,7 @@ function openTryit({ course = null, index = 0, mode = null }) {
     $('#modeWrap').hidden = false;
     $('#tryitMode').value = chosen;
     editor.value = typeof saved[chosen] === 'string' ? saved[chosen] : STARTERS[chosen];
+    syncEditor();
   }
   document.title = `${$('#tryitTitle').textContent} | ECOCODE`;
   $('#tryitSave').hidden = Boolean(course);
@@ -537,7 +554,7 @@ function runCode() {
 }
 
 $('#tryitRun').onclick = runCode;
-$('#tryitReset').onclick = () => { editor.value = tryit.original; runCode(); };
+$('#tryitReset').onclick = () => { editor.value = tryit.original; syncEditor(); runCode(); };
 $('#tryitCopy').onclick = event => copyText(editor.value, event.currentTarget);
 $('#tryitSave').onclick = event => {
   const saved = savedLab();
@@ -561,6 +578,24 @@ $('#tryitMode').onchange = event => {
   writeJSON('ecocode-lab', saved);
   location.hash = 'playground/' + event.target.value;
 };
+const MODE_LANG = { web: 'html', python: 'python', sql: 'sql', cpp: 'cpp' };
+function syncEditor() {
+  const code = editor.value;
+  $('#editorHl').innerHTML = ECO.highlight(code, MODE_LANG[tryit.mode]) + '\n ';
+  const lines = code.split('\n').length;
+  const gutter = $('#editorGutter');
+  if (gutter.dataset.n !== String(lines)) {
+    gutter.textContent = Array.from({ length: lines }, (_, i) => i + 1).join('\n');
+    gutter.dataset.n = lines;
+  }
+  scrollEditor();
+}
+function scrollEditor() {
+  $('#editorHl').style.transform = `translate(${-editor.scrollLeft}px, ${-editor.scrollTop}px)`;
+  $('#editorGutter').style.transform = `translateY(${-editor.scrollTop}px)`;
+}
+editor.addEventListener('input', syncEditor);
+editor.addEventListener('scroll', scrollEditor);
 editor.addEventListener('keydown', event => {
   if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
     event.preventDefault();
@@ -570,6 +605,7 @@ editor.addEventListener('keydown', event => {
     const { selectionStart: s, selectionEnd: e, value } = editor;
     editor.value = value.slice(0, s) + '  ' + value.slice(e);
     editor.selectionStart = editor.selectionEnd = s + 2;
+    syncEditor();
   }
 });
 
@@ -611,6 +647,162 @@ function renderExercises() {
   document.title = t('exTitle') + ' | ECOCODE';
 }
 
+/* ---------- course tests, certificates, dashboard ---------- */
+const testResults = readJSON('ecocode-tests');
+const PASS = 70;
+
+function shuffle(list) {
+  const a = list.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function renderTest(id) {
+  const course = courses[id];
+  const picked = shuffle(lessons[id].map((l, n) => ({ q: l.q, n }))).slice(0, 10);
+  const best = testResults[id];
+  const box = $('#testContent');
+  box.innerHTML = `<nav class="breadcrumbs"><a href="#home">ECOCODE</a> › <a href="${lessonLink(id, 0)}">${esc(course.name)}</a> › ${esc(t('courseTest'))}</nav>
+    <h1>📝 ${esc(t('testTitle', { name: course.name }))}</h1>
+    <p class="muted">${esc(t('testIntro', { count: picked.length, pass: PASS }))}</p>
+    ${best ? `<p class="note">${esc(t('bestScore', { score: best.best }))}${best.best >= PASS ? ' — <a href="#dashboard">' + esc(t('viewCertificate')) + '</a>' : ''}</p>` : ''}
+    <form id="testForm">${picked.map(({ q }, k) => `<fieldset class="quiz test-q" data-k="${k}">
+      <legend><strong>${k + 1}.</strong> ${esc(tr(q[0]))}</legend>
+      ${q[1].map((a, n) => `<label><input type="radio" name="q${k}" value="${n}"> ${esc(tr(a))}</label>`).join('')}
+      <div class="feedback" role="status"></div></fieldset>`).join('')}
+      <div class="row"><button class="btn green" type="submit">${esc(t('finishTest'))}</button>
+      <a class="btn outline" href="#test/${id}">${esc(t('newQuestions'))}</a></div>
+    </form>
+    <div id="testResult" class="test-result" role="status" aria-live="polite"></div>`;
+
+  $('#testForm').addEventListener('submit', event => {
+    event.preventDefault();
+    let right = 0;
+    picked.forEach(({ q }, k) => {
+      const fs = $(`.test-q[data-k="${k}"]`);
+      const choice = fs.querySelector('input:checked');
+      const ok = choice && Number(choice.value) === q[2];
+      if (ok) right++;
+      const fb = fs.querySelector('.feedback');
+      fb.textContent = ok ? '✓ ' + t('quizCorrect') : t('quizWrong', { a: tr(q[1][q[2]]) });
+      fb.className = 'feedback ' + (ok ? 'good' : 'bad');
+      fs.querySelectorAll('input').forEach(i => { i.disabled = true; });
+    });
+    const score = Math.round(right / picked.length * 100);
+    const prev = testResults[id] || {};
+    testResults[id] = { ...prev, best: Math.max(prev.best || 0, score), last: score, date: prev.date && prev.best >= score ? prev.date : new Date().toISOString().slice(0, 10) };
+    writeJSON('ecocode-tests', testResults);
+    $('#testForm button[type=submit]').disabled = true;
+    const passed = score >= PASS;
+    $('#testResult').innerHTML = `<h2>${esc(t('yourScore', { score, right, total: picked.length }))}</h2>
+      <p>${esc(passed ? t('testPassed') : t('testFailed', { pass: PASS }))}</p>
+      <div class="row">${passed ? `<button class="btn green" type="button" id="getCert">🎓 ${esc(t('getCertificate'))}</button>` : ''}
+      <a class="btn outline" href="#test/${id}">${esc(t('tryAgain'))}</a>
+      <a class="btn outline" href="${lessonLink(id, 0)}">${esc(t('backToCourse'))}</a></div>`;
+    if (passed) $('#getCert').onclick = () => openCertificate(id);
+    $('#testResult').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  });
+  document.title = `${t('testTitle', { name: course.name })} | ECOCODE`;
+}
+
+function certificateId(id, name, date) {
+  let h = 0;
+  for (const ch of id + name + date) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  return 'EC-' + id.toUpperCase().slice(0, 3) + '-' + h.toString(36).toUpperCase().padStart(6, '0').slice(0, 6);
+}
+
+function openCertificate(id) {
+  const result = testResults[id];
+  if (!result || result.best < PASS) return;
+  const dlg = $('#certDialog');
+  const nameInput = $('#certName');
+  nameInput.value = result.name || readJSON('ecocode-profile').name || '';
+  const draw = () => {
+    const name = nameInput.value.trim() || t('yourName');
+    const date = result.date || new Date().toISOString().slice(0, 10);
+    $('#certificate').innerHTML = `<div class="cert-inner">
+      <div class="cert-brand"><span>&lt;/&gt;</span> ECO<b>CODE</b></div>
+      <div class="cert-title">${esc(t('certTitle'))}</div>
+      <p class="cert-small">${esc(t('certThis'))}</p>
+      <div class="cert-name">${esc(name)}</div>
+      <p class="cert-text">${esc(t('certText', { name: courses[id].name, score: result.best }))}</p>
+      <div class="cert-foot"><div><b>${esc(date)}</b><span>${esc(t('certDate'))}</span></div>
+      <div class="cert-seal">🎓</div>
+      <div><b>${esc(certificateId(id, name, date))}</b><span>${esc(t('certId'))}</span></div></div>
+    </div>`;
+  };
+  nameInput.oninput = draw;
+  $('#certSave').onclick = () => {
+    result.name = nameInput.value.trim();
+    writeJSON('ecocode-tests', testResults);
+    const profile = readJSON('ecocode-profile');
+    profile.name = result.name;
+    writeJSON('ecocode-profile', profile);
+    flash($('#certSave'), t('saved'), t('save'));
+  };
+  $('#certPrint').onclick = () => {
+    result.name = nameInput.value.trim();
+    writeJSON('ecocode-tests', testResults);
+    window.print();
+  };
+  draw();
+  dlg.hidden = false;
+  document.body.classList.add('cert-open');
+  nameInput.focus();
+}
+function closeCertificate() {
+  $('#certDialog').hidden = true;
+  document.body.classList.remove('cert-open');
+}
+$('#certClose').onclick = closeCertificate;
+$('#certDialog').addEventListener('click', event => { if (event.target.id === 'certDialog') closeCertificate(); });
+
+function renderDashboard() {
+  const started = id => lessons[id].some((_, n) => progress[`${id}:${n}`] || solvedExercises[`${id}:${n}`]);
+  const card = id => {
+    const list = lessons[id];
+    const done = list.filter((_, n) => progress[`${id}:${n}`]).length;
+    const solved = list.filter((_, n) => solvedExercises[`${id}:${n}`]).length;
+    const res = testResults[id];
+    const pct = Math.round(done / list.length * 100);
+    return `<div class="dash-card">
+      <h2>${esc(courses[id].icon)} ${esc(courses[id].name)}</h2>
+      <div class="progress-track"><div style="width:${pct}%"></div></div>
+      <p class="muted">${esc(t('progress', { done, total: list.length }))}${courses[id].full ? ' · ' + esc(t('solved', { done: solved, total: list.length })) : ''}</p>
+      ${courses[id].full ? `<p>${res ? esc(t('bestScore', { score: res.best })) : esc(t('noTestYet'))}</p>` : ''}
+      <div class="row">
+        <a class="btn green small" href="${lessonLink(id, Math.min(done, list.length - 1))}">${esc(done ? t('continue') : t('start'))}</a>
+        ${courses[id].full ? `<a class="btn outline small" href="#test/${id}">📝 ${esc(t('courseTest'))}</a>` : ''}
+        ${res && res.best >= PASS ? `<button class="btn dark small" type="button" data-cert="${id}">🎓 ${esc(t('certificate'))}</button>` : ''}
+      </div></div>`;
+  };
+  const intro = introIds.filter(started);
+  const certs = fullIds.filter(id => testResults[id]?.best >= PASS).length;
+  const lessonsDone = Object.keys(progress).length;
+  const exDone = Object.keys(solvedExercises).length;
+  $('#dashboardContent').innerHTML = `<h1>${esc(t('myLearning'))}</h1>
+    <div class="stat-row">
+      <div class="stat"><b>${lessonsDone}</b><span>${esc(t('statLessons'))}</span></div>
+      <div class="stat"><b>${exDone}</b><span>${esc(t('statExercises'))}</span></div>
+      <div class="stat"><b>${certs}</b><span>${esc(t('statCerts'))}</span></div>
+    </div>
+    <div class="ex-grid">${fullIds.map(card).join('')}${intro.map(card).join('')}</div>
+    <div class="reset-box"><button class="btn outline small" type="button" id="resetAll">${esc(t('resetAll'))}</button>
+    <span id="resetHint" class="muted small-text"></span></div>`;
+  $$('[data-cert]').forEach(b => { b.onclick = () => openCertificate(b.dataset.cert); });
+  let armed = false;
+  $('#resetAll').onclick = () => {
+    if (!armed) { armed = true; $('#resetHint').textContent = t('resetConfirm'); return; }
+    ['ecocode-progress', 'ecocode-exercises', 'ecocode-tests'].forEach(k => { try { localStorage.removeItem(k); } catch {} });
+    for (const o of [progress, solvedExercises, testResults]) for (const k of Object.keys(o)) delete o[k];
+    renderDashboard();
+  };
+  document.title = t('myLearning') + ' | ECOCODE';
+}
+
 /* ---------- search ---------- */
 function renderSearch(term) {
   const q = term.trim().toLowerCase();
@@ -642,22 +834,64 @@ $('#heroSearchForm').addEventListener('submit', event => {
 
 /* ---------- Code Coach ---------- */
 const coachKnowledge = [
-  { terms: ['error', 'bug', 'debug', 'fix', 'ошибка', 'ошибку', 'хато', 'хаторо'], answer: 'Debugging checklist:\n1. Read the exact error message and the line number.\n2. Check spelling, brackets ( ) { } [ ] and quotes.\n3. In Python, check the indentation and colons.\n4. In JavaScript, open the Console under the result.\n5. Change one thing at a time and run again.' },
-  { terms: ['flexbox', 'flex'], answer: 'CSS Flexbox arranges items in a row or column.\n\n.container { display: flex; gap: 16px; justify-content: center; }\n\nTry justify-content: space-between, or flex-direction: column. See the CSS tutorial → Flexbox lesson.' },
-  { terms: ['grid'], answer: 'CSS Grid makes rows and columns:\n\n.grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }\n\nSee the CSS tutorial → Grid lesson.' },
-  { terms: ['html', 'tag', 'heading', 'paragraph', 'тег'], answer: 'HTML gives a page its structure:\n\n<h1>My first page</h1>\n<p>Hello from ECOCODE!</p>\n\nStart with the HTML tutorial and click “Try it Yourself” on any example.' },
-  { terms: ['css', 'style', 'color', 'colour', 'цвет', 'ранг'], answer: 'CSS controls how a page looks:\n\nh1 { color: green; font-size: 36px; }\n\nOpen the CSS tutorial to learn selectors, colors, the box model, Flexbox and Grid.' },
-  { terms: ['javascript', 'js', 'function', 'dom', 'event'], answer: 'JavaScript adds behavior:\n\ndocument.getElementById("btn").addEventListener("click", () => {\n  console.log("Clicked!");\n});\n\nSee the JavaScript tutorial → DOM and Events.' },
-  { terms: ['python', 'питон', 'пайтон'], answer: 'Python is great for beginners:\n\nname = "ECOCODE"\nfor i in range(3):\n    print(i, name)\n\nPython really runs in the ECOCODE Code Lab. Open the Python tutorial to start.' },
-  { terms: ['loop', 'for', 'while', 'цикл', 'давр'], answer: 'Loops repeat code.\nPython: for i in range(5): print(i)\nJavaScript: for (let i = 0; i < 5; i++) { console.log(i); }\nC++: for (int i = 0; i < 5; i++) { cout << i; }' },
-  { terms: ['sql', 'database', 'select', 'query', 'база'], answer: 'SQL reads data from tables:\n\nSELECT name, score FROM Students WHERE score >= 80 ORDER BY score DESC;\n\nThe SQL tutorial has a demo database you can query in the browser.' },
-  { terms: ['c++', 'cpp'], answer: 'C++ is a compiled language:\n\n#include <iostream>\nusing namespace std;\nint main() { cout << "Hello"; return 0; }\n\nUse a C++ compiler (Code::Blocks, VS Code with g++, or an online compiler) to run it.' },
-  { terms: ['exercise', 'practice', 'practise', 'упражнение', 'машқ'], answer: 'Open the Exercises page: every lesson has a fill-in-the-blank exercise and a quiz. Solved exercises get a ✓.' }
+  { terms: ['error', 'bug', 'debug', 'fix', 'ошибка', 'ошибку', 'ошибки', 'хато', 'хаторо', 'хатогӣ'], answer: [
+    'Debugging checklist:\n1. Read the exact error message and the line number.\n2. Check spelling, brackets ( ) { } [ ] and quotes.\n3. In Python, check indentation and colons.\n4. In JavaScript, look at the Console under the result.\n5. Change one thing at a time and run again.',
+    'Как искать ошибку:\n1. Прочитайте текст ошибки и номер строки.\n2. Проверьте написание, скобки ( ) { } [ ] и кавычки.\n3. В Python проверьте отступы и двоеточия.\n4. В JavaScript посмотрите в Консоль под результатом.\n5. Меняйте по одной вещи и запускайте снова.',
+    'Чӣ тавр хаторо ёфтан:\n1. Матни хато ва рақами сатрро хонед.\n2. Навиштан, қавсҳо ( ) { } [ ] ва нохунакҳоро санҷед.\n3. Дар Python фосилаҳо ва ду нуқтаҳоро санҷед.\n4. Дар JavaScript ба Консоли зери натиҷа нигоҳ кунед.\n5. Ҳар дафъа як чизро иваз карда, аз нав иҷро кунед.'] },
+  { terms: ['flexbox', 'flex'], answer: [
+    'CSS Flexbox puts items in a row or a column:\n\n.container { display: flex; gap: 16px; justify-content: center; }\n\nTry justify-content: space-between or flex-direction: column. See CSS → Flexbox.',
+    'CSS Flexbox располагает элементы в строку или столбец:\n\n.container { display: flex; gap: 16px; justify-content: center; }\n\nПопробуйте justify-content: space-between или flex-direction: column. См. CSS → Flexbox.',
+    'CSS Flexbox элементҳоро дар сатр ё сутун ҷойгир мекунад:\n\n.container { display: flex; gap: 16px; justify-content: center; }\n\njustify-content: space-between ё flex-direction: column-ро санҷед. Нигаред: CSS → Flexbox.'] },
+  { terms: ['grid', 'сетка', 'тӯр'], answer: [
+    'CSS Grid makes rows and columns:\n\n.grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }\n\nSee CSS → Grid.',
+    'CSS Grid создаёт строки и столбцы:\n\n.grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }\n\nСм. CSS → Grid.',
+    'CSS Grid сатрҳо ва сутунҳо месозад:\n\n.grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }\n\nНигаред: CSS → Grid.'] },
+  { terms: ['html', 'tag', 'heading', 'paragraph', 'тег', 'теги'], answer: [
+    'HTML gives a page its structure:\n\n<h1>My first page</h1>\n<p>Hello from ECOCODE!</p>\n\nStart the HTML tutorial and click “Try it Yourself” on any example.',
+    'HTML задаёт структуру страницы:\n\n<h1>My first page</h1>\n<p>Hello from ECOCODE!</p>\n\nНачните учебник HTML и нажмите «Попробуйте сами» у любого примера.',
+    'HTML сохтори саҳифаро муайян мекунад:\n\n<h1>My first page</h1>\n<p>Hello from ECOCODE!</p>\n\nДарсномаи HTML-ро оғоз кунед ва дар ҳар мисол «Худатон санҷед»-ро пахш кунед.'] },
+  { terms: ['css', 'style', 'color', 'colour', 'цвет', 'стиль', 'ранг', 'услуб'], answer: [
+    'CSS controls how a page looks:\n\nh1 { color: green; font-size: 36px; }\n\nThe CSS tutorial covers selectors, colors, the box model, Flexbox and Grid.',
+    'CSS отвечает за внешний вид страницы:\n\nh1 { color: green; font-size: 36px; }\n\nВ учебнике CSS есть селекторы, цвета, блочная модель, Flexbox и Grid.',
+    'CSS намуди саҳифаро идора мекунад:\n\nh1 { color: green; font-size: 36px; }\n\nДарсномаи CSS селекторҳо, рангҳо, модели қуттӣ, Flexbox ва Grid-ро дар бар мегирад.'] },
+  { terms: ['javascript', 'js', 'function', 'dom', 'event', 'функция', 'функсия'], answer: [
+    'JavaScript adds behavior:\n\ndocument.getElementById("btn").addEventListener("click", () => {\n  console.log("Clicked!");\n});\n\nSee JavaScript → DOM and Events.',
+    'JavaScript добавляет поведение:\n\ndocument.getElementById("btn").addEventListener("click", () => {\n  console.log("Clicked!");\n});\n\nСм. JavaScript → DOM и события.',
+    'JavaScript рафтор илова мекунад:\n\ndocument.getElementById("btn").addEventListener("click", () => {\n  console.log("Clicked!");\n});\n\nНигаред: JavaScript → DOM ва рӯйдодҳо.'] },
+  { terms: ['python', 'питон', 'пайтон'], answer: [
+    'Python is great for beginners:\n\nname = "ECOCODE"\nfor i in range(3):\n    print(i, name)\n\nPython really runs in the ECOCODE Code Lab. Open the Python tutorial to start.',
+    'Python отлично подходит новичкам:\n\nname = "ECOCODE"\nfor i in range(3):\n    print(i, name)\n\nPython по-настоящему работает в песочнице ECOCODE. Откройте учебник Python.',
+    'Python барои навомӯзон хеле мувофиқ аст:\n\nname = "ECOCODE"\nfor i in range(3):\n    print(i, name)\n\nPython дар озмоишгоҳи ECOCODE воқеан кор мекунад. Дарсномаи Python-ро кушоед.'] },
+  { terms: ['loop', 'for', 'while', 'цикл', 'циклы', 'давр'], answer: [
+    'Loops repeat code.\nPython: for i in range(5): print(i)\nJavaScript: for (let i = 0; i < 5; i++) { console.log(i); }\nC++: for (int i = 0; i < 5; i++) { cout << i; }',
+    'Циклы повторяют код.\nPython: for i in range(5): print(i)\nJavaScript: for (let i = 0; i < 5; i++) { console.log(i); }\nC++: for (int i = 0; i < 5; i++) { cout << i; }',
+    'Даврҳо кодро такрор мекунанд.\nPython: for i in range(5): print(i)\nJavaScript: for (let i = 0; i < 5; i++) { console.log(i); }\nC++: for (int i = 0; i < 5; i++) { cout << i; }'] },
+  { terms: ['sql', 'database', 'select', 'query', 'база', 'запрос', 'пойгоҳ'], answer: [
+    'SQL reads data from tables:\n\nSELECT name, score FROM Students WHERE score >= 80 ORDER BY score DESC;\n\nThe SQL tutorial has a demo database you can query in the browser.',
+    'SQL читает данные из таблиц:\n\nSELECT name, score FROM Students WHERE score >= 80 ORDER BY score DESC;\n\nВ учебнике SQL есть учебная база, к которой можно делать запросы прямо в браузере.',
+    'SQL маълумотро аз ҷадвалҳо мехонад:\n\nSELECT name, score FROM Students WHERE score >= 80 ORDER BY score DESC;\n\nДар дарсномаи SQL пойгоҳи таълимӣ ҳаст, ки дар браузер дархост кардан мумкин аст.'] },
+  { terms: ['c++', 'cpp'], answer: [
+    'C++ is a compiled language:\n\n#include <iostream>\nusing namespace std;\nint main() { cout << "Hello"; return 0; }\n\nUse a C++ compiler (Code::Blocks, VS Code with g++ or an online compiler) to run it.',
+    'C++ — компилируемый язык:\n\n#include <iostream>\nusing namespace std;\nint main() { cout << "Hello"; return 0; }\n\nДля запуска нужен компилятор C++ (Code::Blocks, VS Code с g++ или онлайн-компилятор).',
+    'C++ забони компилятсияшаванда аст:\n\n#include <iostream>\nusing namespace std;\nint main() { cout << "Hello"; return 0; }\n\nБарои иҷро компилятори C++ лозим аст (Code::Blocks, VS Code бо g++ ё компилятори онлайн).'] },
+  { terms: ['test', 'certificate', 'тест', 'сертификат', 'шаҳодатнома'], answer: [
+    'Every full course has a 10-question test. Score 70% or more and you can print a certificate with your name. Open “My learning” to see your results.',
+    'В каждом полном курсе есть тест из 10 вопросов. Наберите 70% или больше — и сможете распечатать сертификат со своим именем. Результаты — в разделе «Моё обучение».',
+    'Ҳар курси пурра тести 10-саволӣ дорад. Агар 70% ё бештар гиред, шаҳодатномаро бо номи худ чоп карда метавонед. Натиҷаҳо дар «Омӯзиши ман».'] },
+  { terms: ['exercise', 'practice', 'practise', 'упражнение', 'упражнения', 'машқ'], answer: [
+    'Open the Exercises page: every lesson has a fill-in-the-blank exercise and a quiz. Solved exercises get a ✓.',
+    'Откройте раздел «Упражнения»: в каждом уроке есть задание с пропуском и тест. Решённые отмечаются ✓.',
+    'Саҳифаи «Машқҳо»-ро кушоед: ҳар дарс машқи пур кардани ҷойи холӣ ва тест дорад. Машқҳои ҳалшуда бо ✓ қайд мешаванд.'] }
+];
+const coachFallback = [
+  'I am an offline study helper with a limited set of topics. Try asking about HTML, CSS, JavaScript, Python, C++, SQL, loops, Flexbox, Grid, errors, tests or exercises.',
+  'Я офлайн-помощник, и тем у меня немного. Спросите про HTML, CSS, JavaScript, Python, C++, SQL, циклы, Flexbox, Grid, ошибки, тесты или упражнения.',
+  'Ман ёрдамчии офлайн ҳастам ва мавзӯъҳоям маҳдуданд. Дар бораи HTML, CSS, JavaScript, Python, C++, SQL, даврҳо, Flexbox, Grid, хатоҳо, тестҳо ё машқҳо пурсед.'
 ];
 function coachAnswer(question) {
   const words = new Set(question.toLowerCase().match(/c\+\+|[\p{L}\p{N}_]+/gu) ?? []);
   const topic = coachKnowledge.find(item => item.terms.some(term => words.has(term)));
-  return topic?.answer ?? 'I am an offline study helper with a limited set of topics. Try asking about HTML, CSS, JavaScript, Python, C++, SQL, loops, Flexbox, Grid, errors or exercises.';
+  return tr(topic ? topic.answer : coachFallback);
 }
 function coachMessage(text, role) {
   const el = document.createElement('div');
@@ -687,6 +921,7 @@ $('#openSidebar').onclick = () => { setSidebar(true); $('#closeSidebar').focus()
 $('#closeSidebar').onclick = () => { setSidebar(false); $('#openSidebar').focus(); };
 document.addEventListener('keydown', event => {
   if (event.key !== 'Escape') return;
+  if (!$('#certDialog').hidden) { closeCertificate(); return; }
   if ($('#sidebar').classList.contains('open')) $('#closeSidebar').click();
   else if ($('#mainNav').classList.contains('open')) { setMenu(false); $('#menuBtn').focus(); }
 });
@@ -714,6 +949,7 @@ $('#language').addEventListener('change', event => {
     const code = editor.value;
     route();
     editor.value = code;
+    syncEditor();
   } else {
     route();
   }
