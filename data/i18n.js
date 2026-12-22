@@ -5,7 +5,7 @@ ECO.i18n = {
     heroTitle: 'Learn to Code', heroSub: 'Free tutorials for HTML, CSS, JavaScript, Python, SQL, C++ and more, with examples you can run, exercises and quizzes. In English, Russian and Tajik.',
     heroSearch: 'Search our tutorials, e.g. HTML', startLearning: 'Start learning', tryCodeLab: 'Open the Code Lab',
     learnCourse: 'Learn {name}', tryIt: 'Try it Yourself', reference: 'Reference', exampleOf: '{name} example:',
-    moreCourses: 'More technologies', moreIntro: 'Short starter courses for 24 more technologies (lesson text in English).', filterPlaceholder: 'Filter technologies...', filterLabel: 'Filter technologies',
+    moreCourses: 'More technologies', moreIntro: 'Short starter courses for 24 more technologies.', filterPlaceholder: 'Filter technologies...', filterLabel: 'Filter technologies',
     coursesShown: '{count} courses shown', introBadge: 'Intro', lessonsCount: '{count} lessons',
     whyTitle: 'Learn by doing', codeLabTitle: 'Code Lab', codeLabDesc: 'Write HTML, CSS, JavaScript, Python and SQL and run it right in your browser.',
     exercisesTitle: 'Exercises', exercisesDesc: 'Every lesson ends with a fill-in-the-blank exercise and a quick quiz.',
@@ -17,7 +17,7 @@ ECO.i18n = {
     exercise: 'Exercise', exerciseHint: 'Fill in the missing part:', check: 'Check', showAnswer: 'Show answer', exCorrect: 'Correct! Well done.', exWrong: 'Not quite. Try again.', answerIs: 'Answer: {a}', exBlank: 'Type your answer first.',
     quiz: 'Quick quiz', checkAnswer: 'Check answer', chooseFirst: 'Choose an answer first.', quizCorrect: 'Correct! Great work 🎉', quizWrong: 'Not quite. The correct answer is: {a}',
     markComplete: 'Mark as complete ✓', completed: 'Completed ✓ (click to undo)', progress: '{done} of {total} lessons complete', lessonsMenu: '☰ Lessons', closeMenu: 'Close lessons menu', tutorialOf: '{name} Tutorial', findLesson: 'Find a lesson...',
-    introNote: 'This is a short intro course. Full lessons like the HTML, CSS, JavaScript, Python, SQL and C++ tutorials may be added later.',
+    introNote: 'This is a short intro course with 3 lessons. The HTML, CSS, JavaScript, Python, SQL and C++ courses are full tutorials with tests and certificates.',
     run: 'Run ▶', reset: 'Reset', backToLesson: '❮ Back to lesson', result: 'Result', console: 'Console', output: 'Output', editor: 'Code editor', runHint: 'Ctrl + Enter = Run',
     loadingPy: 'Loading Python… (the first time takes a few seconds)', loadingSql: 'Loading the SQL database…', running: 'Running…',
     sqlNote: 'Demo database: Students, Courses, Enrollments. It is restored every time you click Run.', recordsCount: 'Number of records: {count}', queryOk: 'Query OK. Rows changed: {count}',
@@ -29,7 +29,8 @@ ECO.i18n = {
     coachIntro: 'Free offline study helper: explanations, code examples and debugging checklists. It is rule-based, not a connected AI model.', coachLabel: 'Your programming question', coachPlaceholder: 'Example: Explain CSS flexbox', ask: 'Ask Code Coach', clear: 'Clear chat',
     coachWelcome: 'Hi! Ask me about HTML, CSS, JavaScript, Python, C++ or SQL. Try “explain flexbox” or “how do I fix an error?”',
     searchHeading: 'Search results', emptySearch: 'Type a lesson topic to search.', searchCount: '{count} result(s) for “{term}”', noResults: 'No lessons found. Try another word.',
-    fullTutorial: 'Full tutorial', notFound: 'Page not found.'
+    fullTutorial: 'Full tutorial', notFound: 'Page not found.',
+    takeTest: "Take the course test 📝", courseTest: "Course test", testTitle: "{name} Test", testIntro: "Answer {count} questions. Score {pass}% or more to get a certificate.", bestScore: "Your best score: {score}%", viewCertificate: "view certificate", finishTest: "Finish test", newQuestions: "New questions", yourScore: "Your score: {score}% ({right} of {total})", testPassed: "Congratulations! You passed the test. 🎉", testFailed: "You need {pass}% to pass. Read the lessons again and try once more.", getCertificate: "Get my certificate", tryAgain: "Try again", backToCourse: "Back to the course", yourName: "Your Name", certTitle: "Certificate of Completion", certThis: "This certifies that", certText: "has successfully completed the {name} course at ECOCODE with a score of {score}%.", certDate: "Date", certId: "Certificate ID", certNameLabel: "Your full name", print: "Print / Save as PDF", close: "Close", myLearning: "My learning", statLessons: "lessons completed", statExercises: "exercises solved", statCerts: "certificates", noTestYet: "Test not taken yet", continue: "Continue", start: "Start", certificate: "Certificate", resetAll: "Reset all my progress", resetConfirm: "Click again to delete all progress, exercises and test results."
   },
   ru: {
     skip: 'Перейти к содержанию', tutorials: 'Учебники', references: 'Справочники', exercises: 'Упражнения', codeLab: 'Песочница', coach: 'Помощник',
@@ -37,7 +38,7 @@ ECO.i18n = {
     heroTitle: 'Учитесь программировать', heroSub: 'Бесплатные учебники по HTML, CSS, JavaScript, Python, SQL, C++ и другим технологиям: примеры можно запускать, есть упражнения и тесты. На английском, русском и таджикском.',
     heroSearch: 'Поиск по учебникам, например HTML', startLearning: 'Начать обучение', tryCodeLab: 'Открыть песочницу',
     learnCourse: 'Изучить {name}', tryIt: 'Попробуйте сами', reference: 'Справочник', exampleOf: 'Пример на {name}:',
-    moreCourses: 'Другие технологии', moreIntro: 'Короткие вводные курсы ещё по 24 технологиям (текст уроков на английском).', filterPlaceholder: 'Фильтр технологий...', filterLabel: 'Фильтр технологий',
+    moreCourses: 'Другие технологии', moreIntro: 'Короткие вводные курсы ещё по 24 технологиям.', filterPlaceholder: 'Фильтр технологий...', filterLabel: 'Фильтр технологий',
     coursesShown: 'Показано курсов: {count}', introBadge: 'Вводный', lessonsCount: 'Уроков: {count}',
     whyTitle: 'Учитесь на практике', codeLabTitle: 'Песочница', codeLabDesc: 'Пишите HTML, CSS, JavaScript, Python и SQL и запускайте прямо в браузере.',
     exercisesTitle: 'Упражнения', exercisesDesc: 'Каждый урок заканчивается упражнением с пропуском и коротким тестом.',
@@ -49,7 +50,7 @@ ECO.i18n = {
     exercise: 'Упражнение', exerciseHint: 'Заполните пропуск:', check: 'Проверить', showAnswer: 'Показать ответ', exCorrect: 'Верно! Отлично.', exWrong: 'Не совсем. Попробуйте ещё раз.', answerIs: 'Ответ: {a}', exBlank: 'Сначала введите ответ.',
     quiz: 'Быстрый тест', checkAnswer: 'Проверить ответ', chooseFirst: 'Сначала выберите ответ.', quizCorrect: 'Верно! Отличная работа 🎉', quizWrong: 'Не совсем. Правильный ответ: {a}',
     markComplete: 'Отметить как пройденный ✓', completed: 'Пройден ✓ (нажмите, чтобы отменить)', progress: 'Пройдено уроков: {done} из {total}', lessonsMenu: '☰ Уроки', closeMenu: 'Закрыть меню уроков', tutorialOf: 'Учебник {name}', findLesson: 'Найти урок...',
-    introNote: 'Это короткий вводный курс. Полные уроки, как в учебниках HTML, CSS, JavaScript, Python, SQL и C++, могут появиться позже.',
+    introNote: 'Это короткий вводный курс из 3 уроков. Курсы HTML, CSS, JavaScript, Python, SQL и C++ — полные учебники с тестами и сертификатами.',
     run: 'Запустить ▶', reset: 'Сбросить', backToLesson: '❮ К уроку', result: 'Результат', console: 'Консоль', output: 'Вывод', editor: 'Редактор кода', runHint: 'Ctrl + Enter = Запуск',
     loadingPy: 'Загрузка Python… (в первый раз это занимает несколько секунд)', loadingSql: 'Загрузка базы данных SQL…', running: 'Выполняется…',
     sqlNote: 'Учебная база: Students, Courses, Enrollments. Она восстанавливается при каждом запуске.', recordsCount: 'Количество записей: {count}', queryOk: 'Запрос выполнен. Изменено строк: {count}',
@@ -59,9 +60,10 @@ ECO.i18n = {
     refTitle: 'Справочники', refIntro: 'Короткие списки самых нужных тегов HTML и свойств CSS.', refFilter: 'Фильтр...', openRef: 'Открыть справочник', refCount: 'Элементов: {count}',
     exTitle: 'Упражнения', exIntro: 'В каждом уроке есть короткое упражнение с пропуском. Решённые отмечаются ✓.', solved: 'Решено: {done} из {total}',
     coachIntro: 'Бесплатный офлайн-помощник: объяснения, примеры кода и списки проверки ошибок. Он работает по правилам и не является подключённым ИИ.', coachLabel: 'Ваш вопрос по программированию', coachPlaceholder: 'Например: Explain CSS flexbox', ask: 'Спросить', clear: 'Очистить чат',
-    coachWelcome: 'Привет! Спросите меня про HTML, CSS, JavaScript, Python, C++ или SQL. Например: «flexbox» или «как исправить ошибку?» (ответы на английском).',
+    coachWelcome: 'Привет! Спросите меня про HTML, CSS, JavaScript, Python, C++ или SQL. Например: «flexbox» или «как исправить ошибку?»',
     searchHeading: 'Результаты поиска', emptySearch: 'Введите тему урока для поиска.', searchCount: 'Найдено: {count} по запросу «{term}»', noResults: 'Уроки не найдены. Попробуйте другое слово.',
-    fullTutorial: 'Полный учебник', notFound: 'Страница не найдена.'
+    fullTutorial: 'Полный учебник', notFound: 'Страница не найдена.',
+    takeTest: "Пройти тест по курсу 📝", courseTest: "Тест по курсу", testTitle: "Тест: {name}", testIntro: "Ответьте на {count} вопросов. Наберите {pass}% или больше, чтобы получить сертификат.", bestScore: "Ваш лучший результат: {score}%", viewCertificate: "открыть сертификат", finishTest: "Завершить тест", newQuestions: "Новые вопросы", yourScore: "Ваш результат: {score}% ({right} из {total})", testPassed: "Поздравляем! Тест пройден. 🎉", testFailed: "Для прохождения нужно {pass}%. Повторите уроки и попробуйте ещё раз.", getCertificate: "Получить сертификат", tryAgain: "Попробовать снова", backToCourse: "Вернуться к курсу", yourName: "Ваше имя", certTitle: "Сертификат об окончании", certThis: "Настоящим подтверждается, что", certText: "успешно прошёл(а) курс {name} на ECOCODE с результатом {score}%.", certDate: "Дата", certId: "Номер сертификата", certNameLabel: "Ваше полное имя", print: "Печать / Сохранить в PDF", close: "Закрыть", myLearning: "Моё обучение", statLessons: "уроков пройдено", statExercises: "упражнений решено", statCerts: "сертификатов", noTestYet: "Тест ещё не пройден", continue: "Продолжить", start: "Начать", certificate: "Сертификат", resetAll: "Сбросить весь прогресс", resetConfirm: "Нажмите ещё раз, чтобы удалить весь прогресс, упражнения и результаты тестов."
   },
   tg: {
     skip: 'Ба мундариҷа гузаштан', tutorials: 'Дарсномаҳо', references: 'Маълумотномаҳо', exercises: 'Машқҳо', codeLab: 'Озмоишгоҳ', coach: 'Ёрдамчӣ',
@@ -69,7 +71,7 @@ ECO.i18n = {
     heroTitle: 'Барномасозиро омӯзед', heroSub: 'Дарсномаҳои ройгон оид ба HTML, CSS, JavaScript, Python, SQL, C++ ва ғайра: мисолҳоро иҷро кардан мумкин аст, машқҳо ва тестҳо ҳастанд. Бо забонҳои англисӣ, русӣ ва тоҷикӣ.',
     heroSearch: 'Ҷустуҷӯ дар дарсномаҳо, масалан HTML', startLearning: 'Омӯзишро оғоз кунед', tryCodeLab: 'Озмоишгоҳро кушоед',
     learnCourse: '{name}-ро омӯзед', tryIt: 'Худатон санҷед', reference: 'Маълумотнома', exampleOf: 'Мисоли {name}:',
-    moreCourses: 'Технологияҳои дигар', moreIntro: 'Курсҳои кӯтоҳи муқаддимавӣ барои 24 технологияи дигар (матни дарсҳо бо забони англисӣ).', filterPlaceholder: 'Филтри технологияҳо...', filterLabel: 'Филтри технологияҳо',
+    moreCourses: 'Технологияҳои дигар', moreIntro: 'Курсҳои кӯтоҳи муқаддимавӣ барои 24 технологияи дигар.', filterPlaceholder: 'Филтри технологияҳо...', filterLabel: 'Филтри технологияҳо',
     coursesShown: 'Курсҳои нишондодашуда: {count}', introBadge: 'Муқаддима', lessonsCount: 'Дарсҳо: {count}',
     whyTitle: 'Дар амал омӯзед', codeLabTitle: 'Озмоишгоҳ', codeLabDesc: 'HTML, CSS, JavaScript, Python ва SQL нависед ва бевосита дар браузер иҷро кунед.',
     exercisesTitle: 'Машқҳо', exercisesDesc: 'Ҳар дарс бо машқи пур кардани ҷойи холӣ ва тести кӯтоҳ тамом мешавад.',
@@ -81,7 +83,7 @@ ECO.i18n = {
     exercise: 'Машқ', exerciseHint: 'Ҷойи холиро пур кунед:', check: 'Санҷидан', showAnswer: 'Ҷавобро нишон диҳед', exCorrect: 'Дуруст! Офарин.', exWrong: 'На он қадар. Боз кӯшиш кунед.', answerIs: 'Ҷавоб: {a}', exBlank: 'Аввал ҷавобро нависед.',
     quiz: 'Тести кӯтоҳ', checkAnswer: 'Ҷавобро санҷед', chooseFirst: 'Аввал ҷавобро интихоб кунед.', quizCorrect: 'Дуруст! Кори хуб 🎉', quizWrong: 'На он қадар. Ҷавоби дуруст: {a}',
     markComplete: 'Ҳамчун гузашта қайд кунед ✓', completed: 'Гузашт ✓ (барои бекор кардан пахш кунед)', progress: 'Дарсҳои гузашта: {done} аз {total}', lessonsMenu: '☰ Дарсҳо', closeMenu: 'Пӯшидани менюи дарсҳо', tutorialOf: 'Дарсномаи {name}', findLesson: 'Ёфтани дарс...',
-    introNote: 'Ин курси кӯтоҳи муқаддимавӣ аст. Дарсҳои пурра, мисли дарсномаҳои HTML, CSS, JavaScript, Python, SQL ва C++, метавонанд баъдтар илова шаванд.',
+    introNote: 'Ин курси кӯтоҳи муқаддимавӣ аз 3 дарс аст. Курсҳои HTML, CSS, JavaScript, Python, SQL ва C++ дарсномаҳои пурра бо тестҳо ва шаҳодатномаҳо мебошанд.',
     run: 'Иҷро ▶', reset: 'Аз нав', backToLesson: '❮ Ба дарс', result: 'Натиҷа', console: 'Консол', output: 'Хуруҷ', editor: 'Муҳаррири код', runHint: 'Ctrl + Enter = Иҷро',
     loadingPy: 'Python бор мешавад… (бори аввал чанд сония мегирад)', loadingSql: 'Пойгоҳи додаҳои SQL бор мешавад…', running: 'Иҷро мешавад…',
     sqlNote: 'Пойгоҳи таълимӣ: Students, Courses, Enrollments. Он ҳар дафъа ҳангоми иҷро барқарор мешавад.', recordsCount: 'Шумораи сабтҳо: {count}', queryOk: 'Дархост иҷро шуд. Сатрҳои тағйирёфта: {count}',
@@ -91,8 +93,9 @@ ECO.i18n = {
     refTitle: 'Маълумотномаҳо', refIntro: 'Рӯйхатҳои кӯтоҳи тегҳои HTML ва хосиятҳои CSS, ки бештар истифода мешаванд.', refFilter: 'Филтр...', openRef: 'Кушодани маълумотнома', refCount: 'Унсурҳо: {count}',
     exTitle: 'Машқҳо', exIntro: 'Ҳар дарс машқи кӯтоҳи пур кардани ҷойи холӣ дорад. Машқҳои ҳалшуда бо ✓ қайд мешаванд.', solved: 'Ҳал шуд: {done} аз {total}',
     coachIntro: 'Ёрдамчии ройгони офлайн: шарҳҳо, мисолҳои код ва рӯйхатҳои санҷиши хатоҳо. Он аз рӯи қоидаҳо кор мекунад ва зеҳни сунъии пайвастшуда нест.', coachLabel: 'Саволи шумо оид ба барномасозӣ', coachPlaceholder: 'Масалан: Explain CSS flexbox', ask: 'Пурсидан', clear: 'Тоза кардан',
-    coachWelcome: 'Салом! Аз ман дар бораи HTML, CSS, JavaScript, Python, C++ ё SQL пурсед. Масалан: «flexbox» ё «хаторо чӣ тавр ислоҳ кунам?» (ҷавобҳо бо забони англисӣ).',
+    coachWelcome: 'Салом! Аз ман дар бораи HTML, CSS, JavaScript, Python, C++ ё SQL пурсед. Масалан: «flexbox» ё «хаторо чӣ тавр ислоҳ кунам?»',
     searchHeading: 'Натиҷаҳои ҷустуҷӯ', emptySearch: 'Барои ҷустуҷӯ мавзӯи дарсро нависед.', searchCount: 'Барои «{term}» {count} натиҷа ёфт шуд', noResults: 'Дарс ёфт нашуд. Калимаи дигарро санҷед.',
-    fullTutorial: 'Дарсномаи пурра', notFound: 'Саҳифа ёфт нашуд.'
+    fullTutorial: 'Дарсномаи пурра', notFound: 'Саҳифа ёфт нашуд.',
+    takeTest: "Супоридани тести курс 📝", courseTest: "Тести курс", testTitle: "Тест: {name}", testIntro: "Ба {count} савол ҷавоб диҳед. Барои гирифтани шаҳодатнома {pass}% ё бештар гиред.", bestScore: "Беҳтарин натиҷаи шумо: {score}%", viewCertificate: "кушодани шаҳодатнома", finishTest: "Анҷоми тест", newQuestions: "Саволҳои нав", yourScore: "Натиҷаи шумо: {score}% ({right} аз {total})", testPassed: "Табрик! Шумо тестро супоридед. 🎉", testFailed: "Барои гузаштан {pass}% лозим аст. Дарсҳоро такрор кунед ва боз кӯшиш кунед.", getCertificate: "Гирифтани шаҳодатнома", tryAgain: "Боз кӯшиш кунед", backToCourse: "Бозгашт ба курс", yourName: "Номи шумо", certTitle: "Шаҳодатномаи хатм", certThis: "Ин тасдиқ мекунад, ки", certText: "курси {name}-ро дар ECOCODE бо натиҷаи {score}% бомуваффақият хатм кард.", certDate: "Сана", certId: "Рақами шаҳодатнома", certNameLabel: "Ному насаби пурраи шумо", print: "Чоп / Нигоҳ доштан ҳамчун PDF", close: "Пӯшидан", myLearning: "Омӯзиши ман", statLessons: "дарс гузашт", statExercises: "машқ ҳал шуд", statCerts: "шаҳодатнома", noTestYet: "Тест ҳанӯз супорида нашудааст", continue: "Идома додан", start: "Оғоз", certificate: "Шаҳодатнома", resetAll: "Тоза кардани ҳамаи пешрафт", resetConfirm: "Барои нест кардани ҳамаи пешрафт, машқҳо ва натиҷаҳои тестҳо боз пахш кунед."
   }
 };
