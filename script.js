@@ -35,14 +35,41 @@ function tr(value) {
   if (Array.isArray(value)) return value[LANGS.indexOf(language)] || value[0];
   return value;
 }
-function rich(text) {
+function inline(text) {
   return esc(text)
-    .split(/\n{2,}/)
-    .map(part => '<p>' + part
-      .replace(/`([^`]+)`/g, '<code>$1</code>')
-      .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
-      .replace(/\n/g, '<br>') + '</p>')
-    .join('');
+    .replace(/`([^`]+)`/g, '<code>$1</code>')
+    .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+}
+function rich(text, lang) {
+  return String(text).split('```').map((chunk, k) => {
+    if (k % 2) {
+      const code = chunk.replace(/^[a-z]*\n/, '').replace(/\n$/, '');
+      return `<pre class="hl-code inline-code"><code>${lang ? ECO.highlight(code, lang) : esc(code)}</code></pre>`;
+    }
+    const html = [];
+    let group = null;
+    const flush = () => {
+      if (!group) return;
+      const [kind, rows] = group;
+      if (kind === 'ul') html.push('<ul>' + rows.map(r => `<li>${inline(r)}</li>`).join('') + '</ul>');
+      else if (kind === 'ol') html.push('<ol>' + rows.map(r => `<li>${inline(r)}</li>`).join('') + '</ol>');
+      else if (kind === 'note') html.push(`<p class="note">${rows.map(inline).join('<br>')}</p>`);
+      else html.push('<p>' + rows.map(inline).join('<br>') + '</p>');
+      group = null;
+    };
+    for (const line of chunk.split('\n')) {
+      let kind = 'p', row = line;
+      if (!line.trim()) { flush(); continue; }
+      if (line.startsWith('## ')) { flush(); html.push(`<h2 class="sub">${inline(line.slice(3))}</h2>`); continue; }
+      if (/^- /.test(line)) { kind = 'ul'; row = line.slice(2); }
+      else if (/^\d+\. /.test(line)) { kind = 'ol'; row = line.replace(/^\d+\. /, ''); }
+      else if (line.startsWith('> ')) { kind = 'note'; row = line.slice(2); }
+      if (!group || group[0] !== kind) { flush(); group = [kind, []]; }
+      group[1].push(row);
+    }
+    flush();
+    return html.join('');
+  }).join('');
 }
 
 const lessons = Object.fromEntries(ECO.order.map(id => [id, courses[id].lessons]));
@@ -142,7 +169,7 @@ function route() {
       showView('lessonView');
       if (parts[3] === 'exercise') scrollTarget = '#exerciseBox';
     } else {
-      openTryit({ course: id, index: n });
+      openTryit({ course: id, index: n, ex: Math.max(0, Math.trunc(Number(parts[3]) || 0)) });
       showView('tryitView');
     }
   } else if (parts[0] === 'playground') {
@@ -224,41 +251,46 @@ function renderLesson(id, index) {
   const lesson = list[index];
   $('#sidebarTitle').textContent = t('tutorialOf', { name: course.name });
   $('#lessonLinks').innerHTML = list.map((item, n) =>
+    (item.ch && (n === 0 || item.ch !== list[n - 1].ch) ? `<div class="chapter">${esc(tr(item.ch))}</div>` : '') +
     `<a class="lesson-link${n === index ? ' active' : ''}" ${n === index ? 'aria-current="page"' : ''} href="${lessonLink(id, n)}">${esc(tr(item.t))}</a>`).join('')
     + (course.full ? `<a class="lesson-link test-link" href="#test/${id}">📝 ${esc(t('courseTest'))}</a>` : '');
   $('#lessonSearch').value = '';
 
   const canRun = ['web', 'python', 'sql', 'cpp'].includes(course.run);
   const body = Array.isArray(lesson.b) ? tr(lesson.b) : lesson.b;
+  const lang = ECO.langOf(id);
+  const examples = [[t('example'), lesson.code], ...(lesson.ex || [])];
+  const exercises = [lesson.x, ...(lesson.xs || [])].filter(Boolean);
+  const englishOnly = language !== 'en' && !Array.isArray(lesson.b);
   let html = `<nav class="breadcrumbs"><a href="#home">ECOCODE</a> › <a href="${lessonLink(id, 0)}">${esc(course.name)}</a> › ${esc(tr(lesson.t))}</nav>
     <h1>${esc(tr(lesson.t))}</h1>
     ${course.full ? '' : `<p class="note">${esc(t('introNote'))}</p>`}
-    <div class="lesson-body">${rich(body)}</div>
-    <div class="example">
-      <h2>${esc(t('example'))}</h2>
-      <pre class="hl-code"><code>${ECO.langOf(id) ? ECO.highlight(lesson.code, ECO.langOf(id)) : esc(lesson.code)}</code></pre>
+    ${englishOnly ? `<p class="note">${esc(t('enOnly'))}</p>` : ''}
+    <div class="lesson-body">${rich(body, lang)}</div>
+    ${examples.map(([title, code], k) => `<div class="example">
+      <h2>${esc(k ? t('exampleN', { n: k + 1 }) + ': ' + tr(title) : tr(title))}</h2>
+      <pre class="hl-code"><code>${lang ? ECO.highlight(code, lang) : esc(code)}</code></pre>
       <div class="row">
-        ${canRun ? `<a class="btn green" href="#tryit/${id}/${index}">${esc(t('tryItBtn'))}</a>` : ''}
-        <button class="btn outline small" type="button" id="copyExample">${esc(t('copy'))}</button>
+        ${canRun ? `<a class="btn purple" href="#tryit/${id}/${index}${k ? '/' + k : ''}">${esc(t('tryItBtn'))}</a>` : ''}
+        <button class="btn outline small copy-example" type="button" data-k="${k}">${esc(t('copy'))}</button>
       </div>
-    </div>`;
+    </div>`).join('')}`;
 
-  if (lesson.x) {
-    const [prompt, template, answers] = lesson.x;
+  exercises.forEach(([prompt, template, answers], k) => {
     const [before, after] = template.split('___');
-    const key = `${id}:${index}`;
-    html += `<div class="exercise" id="exerciseBox">
-      <h2>✏️ ${esc(t('exercise'))}</h2>
+    const key = k ? `${id}:${index}:${k}` : `${id}:${index}`;
+    html += `<div class="exercise"${k ? '' : ' id="exerciseBox"'}>
+      <h2>✏️ ${esc(t('exercise'))}${exercises.length > 1 ? ` ${k + 1}/${exercises.length}` : ''}</h2>
       <p>${esc(tr(prompt))}</p>
       <p class="muted">${esc(t('exerciseHint'))}</p>
-      <pre class="exercise-code"><code>${esc(before)}<input id="exerciseInput" class="blank" size="${Math.max(4, String(answers[0]).length + 2)}" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="${esc(t('exerciseHint'))}">${esc(after ?? '')}</code></pre>
+      <pre class="exercise-code"><code>${esc(before)}<input id="exerciseInput${k}" class="blank" size="${Math.max(4, String(answers[0]).length + 2)}" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="${esc(t('exerciseHint'))}">${esc(after ?? '')}</code></pre>
       <div class="row">
-        <button class="btn green" type="button" id="checkExercise">${esc(t('check'))}</button>
-        <button class="btn outline small" type="button" id="showExercise">${esc(t('showAnswer'))}</button>
+        <button class="btn green" type="button" id="checkExercise${k}">${esc(t('check'))}</button>
+        <button class="btn outline small" type="button" id="showExercise${k}">${esc(t('showAnswer'))}</button>
       </div>
-      <div class="feedback" id="exerciseResult" role="status">${solvedExercises[key] ? '✓ ' + esc(t('exCorrect')) : ''}</div>
+      <div class="feedback" id="exerciseResult${k}" role="status">${solvedExercises[key] ? '✓ ' + esc(t('exCorrect')) : ''}</div>
     </div>`;
-  }
+  });
 
   if (lesson.q) {
     const [question, answers] = lesson.q;
@@ -272,12 +304,11 @@ function renderLesson(id, index) {
   }
   $('#lessonContent').innerHTML = html;
 
-  $('#copyExample').onclick = event => copyText(lesson.code, event.currentTarget);
+  $$('.copy-example').forEach(button => { button.onclick = event => copyText(examples[Number(button.dataset.k)][1], event.currentTarget); });
 
-  if (lesson.x) {
-    const [, , answers] = lesson.x;
-    const input = $('#exerciseInput');
-    const result = $('#exerciseResult');
+  exercises.forEach(([, , answers], k) => {
+    const input = $('#exerciseInput' + k);
+    const result = $('#exerciseResult' + k);
     const check = () => {
       const value = normalizeAnswer(input.value);
       if (!value) { result.textContent = t('exBlank'); result.className = 'feedback'; return; }
@@ -287,17 +318,17 @@ function renderLesson(id, index) {
       input.classList.toggle('good', ok);
       input.classList.toggle('bad', !ok);
       if (ok) {
-        solvedExercises[`${id}:${index}`] = true;
+        solvedExercises[k ? `${id}:${index}:${k}` : `${id}:${index}`] = true;
         writeJSON('ecocode-exercises', solvedExercises);
       }
     };
-    $('#checkExercise').onclick = check;
+    $('#checkExercise' + k).onclick = check;
     input.addEventListener('keydown', event => { if (event.key === 'Enter') { event.preventDefault(); check(); } });
-    $('#showExercise').onclick = () => {
+    $('#showExercise' + k).onclick = () => {
       result.textContent = t('answerIs', { a: answers[0] });
       result.className = 'feedback';
     };
-  }
+  });
 
   if (lesson.q) {
     const [, answers, correct] = lesson.q;
@@ -367,16 +398,17 @@ let runCounter = 0;
 
 function savedLab() { return readJSON('ecocode-lab'); }
 
-function openTryit({ course = null, index = 0, mode = null }) {
+function openTryit({ course = null, index = 0, mode = null, ex = 0 }) {
   if (course) {
     const c = courses[course];
     const lesson = lessons[course][index];
-    tryit = { mode: LANG_MODES.includes(c.run) ? c.run : 'none', course, index, original: lesson.code };
+    const code = ex && lesson.ex && lesson.ex[ex - 1] ? lesson.ex[ex - 1][1] : lesson.code;
+    tryit = { mode: LANG_MODES.includes(c.run) ? c.run : 'none', course, index, original: code };
     $('#tryitTitle').textContent = `${c.name} — ${tr(lesson.t)}`;
     $('#tryitBack').textContent = t('backToLesson');
     $('#tryitBack').href = lessonLink(course, index);
     $('#modeWrap').hidden = true;
-    editor.value = lesson.code;
+    editor.value = code;
     syncEditor();
   } else {
     const saved = savedLab();

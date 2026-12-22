@@ -1,23 +1,28 @@
 :root {
-  --black: #0a0a0a;
-  --black-2: #161616;
-  --black-3: #232323;
-  --white: #ffffff;
-  --paper: #f6f7f6;
-  --line: #e3e6e3;
-  --text: #111111;
-  --muted: #5d655f;
-  --green: #16a34a;
-  --green-bright: #22c55e;
-  --green-dark: #0f7a37;
-  --green-soft: #e8f8ee;
-  --red: #c0392b;
+  /* forest green + sand beige + a little electric purple */
+  --black: #173d24;
+  --black-2: #10301b;
+  --black-3: #24563a;
+  --white: #fffdf7;
+  --paper: #f3e9d2;
+  --sand: #e8d5a9;
+  --line: #e0d2b0;
+  --text: #1c2a20;
+  --muted: #5e6650;
+  --green: #22703a;
+  --green-bright: #e8d5a9;
+  --green-dark: #17572b;
+  --green-soft: #e4efdc;
+  --purple: #8f00ff;
+  --purple-dark: #6d00c4;
+  --purple-soft: #f1e5ff;
+  --red: #b3261e;
   --mono: Consolas, "Cascadia Code", "Source Code Pro", Menlo, monospace;
   --radius: 10px;
 }
 * { box-sizing: border-box; }
 html { scroll-behavior: smooth; }
-body { margin: 0; font: 16px/1.65 system-ui, -apple-system, "Segoe UI", Arial, sans-serif; color: var(--text); background: var(--white); }
+body { margin: 0; font: 16px/1.65 system-ui, -apple-system, "Segoe UI", Arial, sans-serif; color: var(--text); background: #fbf6ea; }
 a { color: inherit; }
 button, input, select, textarea { font: inherit; }
 button { cursor: pointer; }
@@ -319,3 +324,56 @@ body.tryit-open .course-strip, body.tryit-open .footer { display: none; }
   html { scroll-behavior: auto; }
   .btn { transition: none; }
 }
+
+/* ---------- theme: forest green, sand beige, electric purple accents ---------- */
+.btn.purple { background: var(--purple); color: #fff; }
+.btn.purple:hover { background: var(--purple-dark); }
+.main-nav a { white-space: nowrap; }
+.main-nav a:hover, .btn.ghost:hover { color: #fff; }
+.course-strip a:hover, .course-strip a.active { background: var(--black-2); box-shadow: inset 0 -3px 0 var(--purple); }
+.hero { background: radial-gradient(1200px 400px at 50% 0, #24563a, var(--black)); }
+.hero h1::after { background: var(--purple); }
+.hero p, .feature p, .footer { color: #eadfc4; }
+.band-light { background: #fbf6ea; }
+.band-code pre { background: var(--white); }
+.band-dark .band-code pre, .exercise-code { background: #0d2616; color: #f3e9d2; }
+.course-card, .dash-card, .ex-card { background: var(--white); }
+.course-icon { background: var(--sand); }
+.badge { background: var(--purple-soft); color: var(--purple-dark); }
+.feature { border-bottom-color: var(--purple); }
+.feature h3 { color: var(--sand); }
+.mission { background: linear-gradient(135deg, var(--green), var(--black)); }
+.lesson-link:hover { background: #eadbb8; }
+.lesson-link.active { border-left-color: var(--purple); }
+.chapter { margin: 14px 16px 4px; padding-top: 10px; border-top: 1px solid var(--line); font-size: 12px; font-weight: 800; letter-spacing: .6px; text-transform: uppercase; color: var(--green-dark); }
+.chapter:first-child { border-top: 0; margin-top: 4px; padding-top: 0; }
+.progress-track div { background: linear-gradient(90deg, var(--green), var(--purple)); }
+.breadcrumbs a:hover { color: var(--purple); }
+.lesson-body h2.sub { font-size: 24px; margin: 28px 0 6px; letter-spacing: -.5px; }
+.lesson-body ul, .lesson-body ol { padding-left: 24px; }
+.lesson-body li { margin: 4px 0; }
+.lesson-body code, .note code { background: #efe4c9; color: #7a1fb8; }
+.lesson-body .inline-code { background: var(--white); border-left: 4px solid var(--purple); padding: 12px 16px; overflow: auto; font-size: 15px; border-radius: 0 8px 8px 0; }
+.lesson-body .inline-code code { background: none; color: inherit; padding: 0; }
+.example { background: var(--paper); }
+.example pre { border-left-color: var(--green); }
+.blank { border-color: var(--purple); }
+.quiz { border-color: var(--black); background: var(--white); }
+.quiz label { background: #fffdf7; }
+.code-editor, .editor-gutter { background: #0d2616; }
+.editor-gutter { color: #7d8f74; border-right-color: #1f4029; }
+.editor-hl { color: #f3e9d2; }
+#tryitEditor { caret-color: #d9a7ff; }
+#tryitEditor::selection { background: rgba(143, 0, 255, .35); }
+.stat b { color: var(--sand); }
+.stat { border-bottom-color: var(--purple); }
+.certificate { outline-color: var(--purple); }
+.coach-msg.user { background: var(--green); }
+.search-item { border-left-color: var(--purple); }
+.footer-links a { color: var(--sand); }
+.hl-code .tk-key { color: var(--purple-dark); }
+.editor-hl .tk-key, .band-dark .hl-code .tk-key { color: #d4a6ff; }
+.editor-hl .tk-tag, .editor-hl .tk-sel, .band-dark .hl-code .tk-tag, .band-dark .hl-code .tk-sel { color: #8fd694; }
+:focus-visible { outline: 3px solid var(--purple); outline-offset: 2px; }
+.hero-buttons .btn.green, .hero-search .btn { background: var(--purple); color: #fff; }
+.hero-buttons .btn.green:hover, .hero-search .btn:hover { background: var(--purple-dark); }
