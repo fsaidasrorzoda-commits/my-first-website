@@ -174,6 +174,10 @@ function route() {
       openTryit({ course: id, index: n, ex: Math.max(0, Math.trunc(Number(parts[3]) || 0)) });
       showView('tryitView');
     }
+  } else if (parts[0] === 'project' && PROJECTS[parts[1]] && lessons[parts[1]]) {
+    markStrip(parts[1]);
+    openTryit({ project: parts[1], step: Number(parts[2]) || 0 });
+    showView('tryitView');
   } else if (parts[0] === 'playground') {
     openTryit({ mode: LANG_MODES.includes(parts[1]) ? parts[1] : null });
     showView('tryitView');
@@ -252,9 +256,18 @@ function renderLesson(id, index) {
   const list = lessons[id];
   const lesson = list[index];
   $('#sidebarTitle').textContent = t('tutorialOf', { name: course.name });
-  $('#lessonLinks').innerHTML = list.map((item, n) =>
-    (item.ch && (n === 0 || item.ch !== list[n - 1].ch) ? `<div class="chapter">${esc(tr(item.ch))}</div>` : '') +
-    `<a class="lesson-link${n === index ? ' active' : ''}" ${n === index ? 'aria-current="page"' : ''} href="${lessonLink(id, n)}">${esc(tr(item.t))}</a>`).join('')
+  const proj = PROJECTS[id];
+  const pStore = projectStore(id);
+  const stepAfter = ch => proj ? proj.steps.findIndex(st => st.after === ch) : -1;
+  $('#lessonLinks').innerHTML = (proj ? `<a class="lesson-link project-link" href="#project/${id}/${projectCurrent(id)}">🛠 ${esc(t('courseProject'))}: ${esc(proj.title)} <small>${pStore.done.length}/${proj.steps.length}</small></a>` : '') +
+    list.map((item, n) => {
+      const chStart = item.ch && (n === 0 || item.ch !== list[n - 1].ch);
+      const chEnd = item.ch && (n === list.length - 1 || item.ch !== list[n + 1].ch);
+      const k = chEnd ? stepAfter(item.ch) : -1;
+      return (chStart ? `<div class="chapter">${esc(tr(item.ch))}</div>` : '') +
+        `<a class="lesson-link${n === index ? ' active' : ''}" ${n === index ? 'aria-current="page"' : ''} href="${lessonLink(id, n)}">${esc(tr(item.t))}</a>` +
+        (k >= 0 ? `<a class="lesson-link project-step-link${pStore.done.includes(k) ? ' done' : ''}" href="#project/${id}/${k}">🛠 ${esc(t('projectStepShort', { n: k + 1 }))}: ${esc(proj.steps[k].t)}</a>` : '');
+    }).join('')
     + (course.full ? `<a class="lesson-link test-link" href="#test/${id}">📝 ${esc(t('courseTest'))}</a>` : '');
   $('#lessonSearch').value = '';
 
@@ -303,6 +316,17 @@ function renderLesson(id, index) {
       <button class="btn green" type="button" id="checkQuiz">${esc(t('checkAnswer'))}</button>
       <div class="feedback" id="quizResult" role="status"></div>
     </div>`;
+  }
+  if (proj && lesson.ch && (index === list.length - 1 || list[index + 1].ch !== lesson.ch)) {
+    const k = stepAfter(lesson.ch);
+    if (k >= 0) {
+      const done = pStore.done.includes(k);
+      html += `<div class="project-banner">
+        <h2>🛠 ${esc(t('projectTime'))}</h2>
+        <p>${esc(t('projectTimeText', { n: k + 1, title: proj.steps[k].t, project: proj.title }))}</p>
+        <a class="btn purple" href="#project/${id}/${k}">${esc(done ? t('projectReview') : t('projectOpenStep', { n: k + 1 }))}</a>
+      </div>`;
+    }
   }
   $('#lessonContent').innerHTML = html;
 
@@ -393,7 +417,7 @@ const editor = $('#tryitEditor');
 const frame = $('#tryitFrame');
 const output = $('#tryitOutput');
 const consoleBox = $('#tryitConsole');
-let tryit = { mode: 'web', course: null, index: 0, original: '' };
+let tryit = { mode: 'web', course: null, index: 0, original: '', project: null, step: 0 };
 let runCounter = 0;
 let runAbort = null;
 
@@ -401,8 +425,26 @@ $('#tryitMode').innerHTML = LANG_MODES.map(m => `<option value="${m}">${esc(MODE
 
 function savedLab() { return readJSON('ecocode-lab'); }
 
-function openTryit({ course = null, index = 0, mode = null, ex = 0 }) {
-  if (course) {
+function openTryit({ course = null, index = 0, mode = null, ex = 0, project = null, step = 0 }) {
+  if (tryit.project) {
+    clearTimeout(projectSaveTimer);
+    projectStore(tryit.project).code = editor.value;
+    saveProjects();
+  }
+  document.body.classList.toggle('project-mode', Boolean(project));
+  $('#projectPanel').hidden = !project;
+  if (project) {
+    const p = PROJECTS[project];
+    let k = Math.min(Math.max(Math.trunc(step) || 0, 0), p.steps.length - 1);
+    if (!stepUnlocked(project, k)) k = projectCurrent(project);
+    tryit = { mode: p.mode, course: null, index: 0, original: projectStartCode(project), project, step: k };
+    $('#tryitTitle').textContent = `🛠 ${p.title}`;
+    $('#tryitBack').textContent = t('backToCourse');
+    $('#tryitBack').href = lessonLink(project, Math.max(0, lessons[project].findIndex(l => l.ch === p.steps[k].after)));
+    $('#modeWrap').hidden = true;
+    editor.value = projectStartCode(project);
+    renderProjectPanel();
+  } else if (course) {
     const c = courses[course];
     const lesson = lessons[course][index];
     const code = ex && lesson.ex && lesson.ex[ex - 1] ? lesson.ex[ex - 1][1] : lesson.code;
@@ -429,7 +471,8 @@ function openTryit({ course = null, index = 0, mode = null, ex = 0 }) {
   $('#tryitStdin').value = '';
   syncEditor();
   document.title = `${$('#tryitTitle').textContent} | ECOCODE`;
-  $('#tryitSave').hidden = Boolean(course);
+  $('#tryitSave').hidden = Boolean(course) || Boolean(project);
+  $('#tryitReset').hidden = Boolean(project);
   const remote = kind === 'remote' || kind === 'kotlin' || kind === 'goplay';
   if (remote) {
     runCounter++;
@@ -437,6 +480,170 @@ function openTryit({ course = null, index = 0, mode = null, ex = 0 }) {
     showFrame(false);
     setOutput(`<p class="note">${esc(t('remoteReady'))}</p>`);
   } else runCode();
+}
+
+
+/* ---------- course projects ---------- */
+const PROJECTS = ECO.projects || {};
+const projectData = readJSON('ecocode-projects');
+function projectStore(id) {
+  const st = projectData[id] || {};
+  if (!Array.isArray(st.done)) st.done = [];
+  projectData[id] = st;
+  return st;
+}
+function saveProjects() { writeJSON('ecocode-projects', projectData); }
+function projectFinished(id) { return !PROJECTS[id] || Boolean(projectStore(id).finished); }
+function projectCurrent(id) {
+  const p = PROJECTS[id];
+  const st = projectStore(id);
+  const k = p.steps.findIndex((_, n) => !st.done.includes(n));
+  return k < 0 ? p.steps.length - 1 : k;
+}
+function stepUnlocked(id, k) {
+  const st = projectStore(id);
+  for (let n = 0; n < k; n++) if (!st.done.includes(n)) return false;
+  return true;
+}
+function projectStartCode(id) {
+  const p = PROJECTS[id];
+  const st = projectStore(id);
+  if (typeof st.code === 'string') return st.code;
+  if (p.fromProject) {
+    const prev = projectStore(p.fromProject).code;
+    if (typeof prev === 'string' && prev.length > 150) {
+      return /<\/head>/i.test(prev) && !/<style[\s>]/i.test(prev)
+        ? prev.replace(/<\/head>/i, '  <style>\n    /* Write your CSS here */\n\n  </style>\n</head>')
+        : prev;
+    }
+  }
+  return p.starter;
+}
+let projectSaveTimer = null;
+editor.addEventListener('input', () => {
+  if (!tryit.project) return;
+  clearTimeout(projectSaveTimer);
+  const id = tryit.project;
+  projectSaveTimer = setTimeout(() => { projectStore(id).code = editor.value; saveProjects(); }, 400);
+});
+
+function renderProjectPanel() {
+  const id = tryit.project;
+  const k = tryit.step;
+  const p = PROJECTS[id];
+  const st = projectStore(id);
+  const step = p.steps[k];
+  const last = k === p.steps.length - 1;
+  const panel = $('#projectPanel');
+  panel.innerHTML = `
+    <div class="proj-head">
+      <div class="muted small-text">🛠 ${esc(t('courseProject'))} · ${esc(courses[id].name)}</div>
+      <h2>${esc(p.title)}</h2>
+      ${k === 0 && !st.done.length ? `<p class="small-text">${esc(p.intro)}</p>` : ''}
+      <div class="proj-steps" role="list">${p.steps.map((s, n) => {
+        const done = st.done.includes(n), open = stepUnlocked(id, n);
+        return `<a role="listitem" class="proj-dot${done ? ' done' : ''}${n === k ? ' current' : ''}${open ? '' : ' locked'}" ${open ? `href="#project/${id}/${n}"` : 'aria-disabled="true"'} title="${esc(s.t)}">${done ? '✓' : open ? n + 1 : '🔒'}</a>`;
+      }).join('')}</div>
+    </div>
+    <div class="proj-body">
+      <p class="muted small-text">${esc(t('projectStepOf', { n: k + 1, total: p.steps.length }))} · ${esc(t('afterChapter', { ch: step.after }))}</p>
+      <h3>${esc(step.t)}</h3>
+      <p>${esc(step.goal)}</p>
+      <ul class="proj-checks" id="projChecks">${step.checks.map(([d], n) => `<li data-n="${n}"><span class="mark">○</span> ${esc(d)}</li>`).join('')}</ul>
+      ${last ? `<p class="muted small-text">${esc(t('projectFinalNote'))}</p>` : ''}
+      <div class="row">
+        <button class="btn purple" type="button" id="projCheck">✔ ${esc(t('checkProject'))}</button>
+        <button class="btn outline small" type="button" id="projHint">💡 ${esc(t('showExample'))}</button>
+      </div>
+      <pre class="proj-hint hl-code" id="projHintBox" hidden><code>${ECO.highlight(step.hint || '', p.hintLang || (id === 'css' ? 'css' : MODES[p.mode]?.hl || 'html'))}</code></pre>
+      <div class="proj-result" id="projResult" role="status" aria-live="polite">${st.done.includes(k) ? `<p class="good">✓ ${esc(t('stepDone'))}</p>` : ''}</div>
+      <div class="proj-next" id="projNext"></div>
+      <div class="proj-foot">
+        <a class="small-text" href="${lessonLink(id, Math.max(0, lessons[id].findIndex(l => l.ch === step.after)))}">📖 ${esc(t('lessonsOfChapter', { ch: step.after }))}</a>
+        <button class="btn ghost small" type="button" id="projRestart">↺ ${esc(t('restartProject'))}</button>
+      </div>
+    </div>`;
+  if (st.done.includes(k)) showNextStep();
+  $('#projHint').onclick = () => { const b = $('#projHintBox'); b.hidden = !b.hidden; };
+  $('#projCheck').onclick = checkProjectStep;
+  let armed = false;
+  $('#projRestart').onclick = event => {
+    if (!armed) { armed = true; event.currentTarget.textContent = '⚠ ' + t('restartConfirm'); return; }
+    clearTimeout(projectSaveTimer);
+    tryit.project = null;
+    projectData[id] = { done: [] };
+    saveProjects();
+    location.hash = `project/${id}/0`;
+    openTryit({ project: id, step: 0 });
+  };
+}
+
+function showNextStep() {
+  const id = tryit.project, k = tryit.step, p = PROJECTS[id];
+  const box = $('#projNext');
+  if (k < p.steps.length - 1) {
+    const nextCh = p.steps[k + 1].after;
+    const firstLesson = lessons[id].findIndex(l => l.ch === nextCh);
+    box.innerHTML = `<p>${esc(t('nextStepText', { ch: nextCh }))}</p>
+      <div class="row"><a class="btn green small" href="${lessonLink(id, Math.max(0, firstLesson))}">📖 ${esc(t('continueLessons'))}</a>
+      <a class="btn outline small" href="#project/${id}/${k + 1}">${esc(t('nextStep'))} →</a></div>`;
+  } else {
+    const res = testResults[id];
+    const passed = res && res.best >= PASS;
+    box.innerHTML = `<div class="proj-finished"><h3>🎉 ${esc(t('projectComplete'))}</h3>
+      <p>${esc(passed ? t('projectCertReady') : t('projectTakeTest', { pass: PASS }))}</p>
+      <div class="row">${passed ? `<button class="btn green small" type="button" id="projCert">🎓 ${esc(t('getCertificate'))}</button>` : courses[id].full ? `<a class="btn green small" href="#test/${id}">📝 ${esc(t('courseTest'))}</a>` : ''}
+      <button class="btn outline small" type="button" id="projDownload">⬇ ${esc(t('download'))}</button></div></div>`;
+    if (passed) $('#projCert').onclick = () => openCertificate(id);
+    $('#projDownload').onclick = () => $('#tryitDownload').click();
+  }
+}
+
+async function checkProjectStep() {
+  const id = tryit.project, k = tryit.step, p = PROJECTS[id];
+  const st = projectStore(id);
+  const step = p.steps[k];
+  const last = k === p.steps.length - 1;
+  const button = $('#projCheck');
+  button.disabled = true;
+  button.textContent = '⏳ ' + t('checking');
+  st.code = editor.value;
+  saveProjects();
+  const all = last ? p.steps.flatMap((s, n) => s.checks.map(c => ({ n, c }))) : step.checks.map(c => ({ n: k, c }));
+  const results = await RUN.checkWeb(p.mode, editor.value, all.map(x => x.c[1]), readJSON('ecocode-sandbox'), runMessages());
+  button.disabled = false;
+  button.textContent = '✔ ' + t('checkProject');
+  const mine = all.map((x, i) => ({ ...x, ok: results[i] })).filter(x => x.n === k);
+  mine.forEach((x, i) => {
+    const li = $(`#projChecks li[data-n="${i}"]`);
+    if (!li) return;
+    li.className = x.ok ? 'pass' : 'fail';
+    li.querySelector('.mark').textContent = x.ok ? '✓' : '✗';
+  });
+  const earlier = all.map((x, i) => ({ ...x, ok: results[i] })).filter(x => x.n !== k && !x.ok);
+  const passed = mine.every(x => x.ok) && !earlier.length;
+  const box = $('#projResult');
+  const failCount = mine.filter(x => !x.ok).length;
+  box.innerHTML = passed
+    ? `<p class="good">🎉 ${esc(t('stepPassed'))}</p>`
+    : `<p class="bad">${esc(failCount ? t('stepFailed', { n: failCount }) : t('earlierBroken'))}</p>` +
+      (earlier.length ? `<ul class="proj-earlier">${earlier.map(x => `<li>✗ ${esc(t('projectStepShort', { n: x.n + 1 }))}: ${esc(x.c[0])}</li>`).join('')}</ul>` : '');
+  if (passed) {
+    if (!st.done.includes(k)) st.done.push(k);
+    if (last && st.done.length >= p.steps.length && !st.finished) st.finished = new Date().toISOString().slice(0, 10);
+    saveProjects();
+    $$('#projectPanel .proj-dot')[k]?.classList.add('done');
+    const dot = $$('#projectPanel .proj-dot')[k];
+    if (dot) dot.textContent = '✓';
+    const nextDot = $$('#projectPanel .proj-dot')[k + 1];
+    if (nextDot && nextDot.classList.contains('locked')) {
+      nextDot.classList.remove('locked');
+      nextDot.href = `#project/${id}/${k + 1}`;
+      nextDot.removeAttribute('aria-disabled');
+      nextDot.textContent = String(k + 2);
+    }
+    showNextStep();
+  } else $('#projNext').innerHTML = '';
 }
 
 function showFrame(on) {
@@ -821,12 +1028,14 @@ function renderTest(id) {
     writeJSON('ecocode-tests', testResults);
     $('#testForm button[type=submit]').disabled = true;
     const passed = score >= PASS;
+    const needProject = passed && !projectFinished(id);
     $('#testResult').innerHTML = `<h2>${esc(t('yourScore', { score, right, total: picked.length }))}</h2>
-      <p>${esc(passed ? t('testPassed') : t('testFailed', { pass: PASS }))}</p>
-      <div class="row">${passed ? `<button class="btn green" type="button" id="getCert">🎓 ${esc(t('getCertificate'))}</button>` : ''}
+      <p>${esc(passed ? (needProject ? t('testPassedProject') : t('testPassed')) : t('testFailed', { pass: PASS }))}</p>
+      <div class="row">${passed && !needProject ? `<button class="btn green" type="button" id="getCert">🎓 ${esc(t('getCertificate'))}</button>` : ''}
+      ${needProject ? `<a class="btn purple" href="#project/${id}/${projectCurrent(id)}">🛠 ${esc(t('finishProject'))}</a>` : ''}
       <a class="btn outline" href="#test/${id}">${esc(t('tryAgain'))}</a>
       <a class="btn outline" href="${lessonLink(id, 0)}">${esc(t('backToCourse'))}</a></div>`;
-    if (passed) $('#getCert').onclick = () => openCertificate(id);
+    if (passed && !needProject) $('#getCert').onclick = () => openCertificate(id);
     $('#testResult').scrollIntoView({ behavior: 'smooth', block: 'center' });
   });
   document.title = `${t('testTitle', { name: course.name })} | ECOCODE`;
@@ -840,7 +1049,7 @@ function certificateId(id, name, date) {
 
 function openCertificate(id) {
   const result = testResults[id];
-  if (!result || result.best < PASS) return;
+  if (!result || result.best < PASS || !projectFinished(id)) return;
   const dlg = $('#certDialog');
   const nameInput = $('#certName');
   nameInput.value = result.name || readJSON('ecocode-profile').name || '';
@@ -852,7 +1061,7 @@ function openCertificate(id) {
       <div class="cert-title">${esc(t('certTitle'))}</div>
       <p class="cert-small">${esc(t('certThis'))}</p>
       <div class="cert-name">${esc(name)}</div>
-      <p class="cert-text">${esc(t('certText', { name: courses[id].name, score: result.best }))}</p>
+      <p class="cert-text">${esc(t('certText', { name: courses[id].name, score: result.best }))}${PROJECTS[id] ? ' ' + esc(t('certProject', { project: PROJECTS[id].title })) : ''}</p>
       <div class="cert-foot"><div><b>${esc(date)}</b><span>${esc(t('certDate'))}</span></div>
       <div class="cert-seal">🎓</div>
       <div><b>${esc(certificateId(id, name, date))}</b><span>${esc(t('certId'))}</span></div></div>
@@ -897,14 +1106,16 @@ function renderDashboard() {
       <div class="progress-track"><div style="width:${pct}%"></div></div>
       <p class="muted">${esc(t('progress', { done, total: list.length }))}${courses[id].full ? ' · ' + esc(t('solved', { done: solved, total: list.length })) : ''}</p>
       ${courses[id].full ? `<p>${res ? esc(t('bestScore', { score: res.best })) : esc(t('noTestYet'))}</p>` : ''}
+      ${PROJECTS[id] ? `<p>🛠 ${esc(t('projectProgress', { done: projectStore(id).done.length, total: PROJECTS[id].steps.length }))}</p>` : ''}
       <div class="row">
         <a class="btn green small" href="${lessonLink(id, Math.min(done, list.length - 1))}">${esc(done ? t('continue') : t('start'))}</a>
         ${courses[id].full ? `<a class="btn outline small" href="#test/${id}">📝 ${esc(t('courseTest'))}</a>` : ''}
-        ${res && res.best >= PASS ? `<button class="btn dark small" type="button" data-cert="${id}">🎓 ${esc(t('certificate'))}</button>` : ''}
+        ${PROJECTS[id] ? `<a class="btn outline small" href="#project/${id}/${projectCurrent(id)}">🛠 ${esc(t('courseProject'))}</a>` : ''}
+        ${res && res.best >= PASS && projectFinished(id) ? `<button class="btn dark small" type="button" data-cert="${id}">🎓 ${esc(t('certificate'))}</button>` : ''}
       </div></div>`;
   };
   const intro = introIds.filter(started);
-  const certs = fullIds.filter(id => testResults[id]?.best >= PASS).length;
+  const certs = fullIds.filter(id => testResults[id]?.best >= PASS && projectFinished(id)).length;
   const lessonsDone = Object.keys(progress).length;
   const exDone = Object.keys(solvedExercises).length;
   $('#dashboardContent').innerHTML = `<h1>${esc(t('myLearning'))}</h1>
@@ -920,8 +1131,8 @@ function renderDashboard() {
   let armed = false;
   $('#resetAll').onclick = () => {
     if (!armed) { armed = true; $('#resetHint').textContent = t('resetConfirm'); return; }
-    ['ecocode-progress', 'ecocode-exercises', 'ecocode-tests'].forEach(k => { try { localStorage.removeItem(k); } catch {} });
-    for (const o of [progress, solvedExercises, testResults]) for (const k of Object.keys(o)) delete o[k];
+    ['ecocode-progress', 'ecocode-exercises', 'ecocode-tests', 'ecocode-projects'].forEach(k => { try { localStorage.removeItem(k); } catch {} });
+    for (const o of [progress, solvedExercises, testResults, projectData]) for (const k of Object.keys(o)) delete o[k];
     renderDashboard();
   };
   document.title = t('myLearning') + ' | ECOCODE';

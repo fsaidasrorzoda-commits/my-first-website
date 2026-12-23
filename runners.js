@@ -211,17 +211,56 @@
   }
 
   /* builds the srcdoc for the result frame */
-  function webDoc(mode, code, runId, stored, msg) {
+  function webDoc(mode, code, runId, stored, msg, extra = {}) {
     const bootTag = `<script>(${boot.toString()})(${runId}, ${JSON.stringify(stored || {})}, ${JSON.stringify(msg)});<\/script>`;
     const style = '<style>body{font-family:Arial,Helvetica,sans-serif}</style>';
-    let head = bootTag + (LIBS[mode] || '');
+    let head = bootTag + (extra.head || '') + (LIBS[mode] || '');
     let body = code;
     if (mode === 'react') { const r = reactBody(code); body = r.body; head += style; }
     else if (mode === 'vue') { const r = vueBody(code); body = r.body; head += r.head + style; }
+    let doc;
     if (isFullHtml(body)) {
-      return /<head[^>]*>/i.test(body) ? body.replace(/<head[^>]*>/i, m => m + head) : head + body;
-    }
-    return `<!DOCTYPE html><html><head><meta charset="utf-8">${head}</head><body>${body}</body></html>`;
+      doc = /<head[^>]*>/i.test(body) ? body.replace(/<head[^>]*>/i, m => m + head) : head + body;
+    } else doc = `<!DOCTYPE html><html><head><meta charset="utf-8">${head}</head><body>${body}</body></html>`;
+    return doc + (extra.tail || '');
+  }
+
+  /* runs checks (JS expressions) inside a hidden copy of the student's page */
+  function checkWeb(mode, code, checks, stored, msg) {
+    return new Promise(resolve => {
+      const token = 'chk' + Math.random().toString(36).slice(2);
+      const frame = document.createElement('iframe');
+      frame.setAttribute('sandbox', 'allow-scripts allow-forms');
+      frame.setAttribute('aria-hidden', 'true');
+      frame.tabIndex = -1;
+      frame.style.cssText = 'position:fixed;left:-10000px;top:0;width:1200px;height:900px;border:0;visibility:hidden';
+      let done = false;
+      const finish = results => {
+        if (done) return;
+        done = true;
+        window.removeEventListener('message', onMessage);
+        frame.remove();
+        resolve(results);
+      };
+      const onMessage = e => {
+        if (e.source === frame.contentWindow && e.data && e.data.type === 'ecocode-check' && e.data.token === token) finish(e.data.results);
+      };
+      window.addEventListener('message', onMessage);
+      const json = v => JSON.stringify(v).replace(/</g, '\\u003c');
+      const head = '<script>window.__ecoLogs=[];["log","info","warn","error"].forEach(function(l){var o=console[l];console[l]=function(){try{window.__ecoLogs.push([].slice.call(arguments).map(function(v){return typeof v==="string"?v:JSON.stringify(v)}).join(" "))}catch(e){}return o.apply(console,arguments)}});<\/script>';
+      const tail = `<script>(function(){var CH=${json(checks)},SRC=${json(code)},TOKEN=${json(token)};
+function run(){var $=function(s){return document.querySelector(s)},$$=function(s){return Array.prototype.slice.call(document.querySelectorAll(s))};
+var css=function(s,p){var e=typeof s==='string'?$(s):s;return e?getComputedStyle(e)[p]:''};
+var text=function(s){var e=$(s);return e?e.textContent.trim():''};var count=function(s){return $$(s).length};
+var px=function(v){return parseFloat(v)||0};var click=function(s){var e=$(s);if(e)e.click();return !!e};
+var styles=$$('style').map(function(x){return x.textContent}).join('\\n');
+var res=CH.map(function(c){try{return !!(new Function('$','$$','css','text','count','px','src','styles','logs','click','return ('+c+');'))($,$$,css,text,count,px,SRC,styles,window.__ecoLogs||[],click)}catch(e){return false}});
+parent.postMessage({type:'ecocode-check',token:TOKEN,results:res},'*');}
+setTimeout(run,600);})();<\/script>`;
+      frame.srcdoc = webDoc(mode, code, -1, stored, msg, { head, tail });
+      document.body.append(frame);
+      setTimeout(() => finish(checks.map(() => false)), 8000);
+    });
   }
 
   /* ---------- wrapping short snippets so they compile ---------- */
@@ -1171,5 +1210,5 @@ window.addEventListener('unhandledrejection',e=>__send('Promise error: '+(e.reas
     return { parts };
   }
 
-  ECO.run = { MODES, STARTERS, COURSE_MODE, webDoc, runRemote, runKotlin, runGo, runTypeScript, runJson, runMongo, runGit, runDocker, wrap, splitStatements };
+  ECO.run = { MODES, STARTERS, COURSE_MODE, webDoc, checkWeb, runRemote, runKotlin, runGo, runTypeScript, runJson, runMongo, runGit, runDocker, wrap, splitStatements };
 })();
