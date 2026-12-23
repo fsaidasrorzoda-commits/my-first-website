@@ -57,7 +57,7 @@ function rich(text, lang) {
       else if (kind === 'ol') html.push('<ol>' + rows.map(r => `<li>${inline(r)}</li>`).join('') + '</ol>');
       else if (kind === 'note') html.push(`<p class="note">${rows.map(inline).join('<br>')}</p>`);
       else if (kind === 'table') {
-        const cells = r => r.trim().replace(/^\|/, '').replace(/\|$/, '').split('|').map(c => c.trim());
+        const cells = r => r.trim().replace(/^\|/, '').replace(/\|$/, '').split(/(?<!\\)\|/).map(c => c.trim().replace(/\\\|/g, '|'));
         const body = rows.filter(r => !/^\|?[\s:-]+(\|[\s:-]+)+\|?$/.test(r.trim()));
         const [head, ...rest] = body;
         html.push(`<div class="table-wrap"><table class="lesson-table"><thead><tr>${cells(head).map(c => `<th>${inline(c)}</th>`).join('')}</tr></thead><tbody>${rest.map(r => `<tr>${cells(r).map(c => `<td>${inline(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`);
