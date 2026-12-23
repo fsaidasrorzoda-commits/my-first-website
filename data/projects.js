@@ -519,3 +519,208 @@ ECO.projects.sql = {
     }
   ]
 };
+
+ECO.projects.cpp = {
+  "title": "My Shop",
+  "intro": "You will write the program of a small shop. It starts with a few variables and grows with every chapter: text and maths, discounts and loops, a list of products, functions, a sale with references and pointers, products as objects – and at the end sales statistics with a map, sorting and error handling. Keep everything from the earlier steps: every step adds new lines to the same program.",
+  "mode": "cpp",
+  "starter": "// My Shop\n#include <iostream>\n#include <string>\nusing namespace std;\n\nint main() {\n    // Step 1: write your code here\n\n    return 0;\n}\n",
+  "steps": [
+    {
+      "after": "C++ Basics",
+      "t": "Open your shop",
+      "goal": "Create three variables: shopName (string), itemsCount (int, bigger than 0) and price (double). Print three lines exactly like this: \"Shop: <shop name>\", \"Items: <items count>\" and \"Price: <price>\". Keep these names – later steps use them.",
+      "checks": [
+        [
+          "A variable shopName (string)",
+          "/string\\s+shopName\\s*=/.test(src)"
+        ],
+        [
+          "A variable itemsCount (int)",
+          "/int\\s+itemsCount\\s*=/.test(src)"
+        ],
+        [
+          "A variable price (double)",
+          "/double\\s+price\\s*=/.test(src)"
+        ],
+        [
+          "The output has the line \"Shop: <shop name>\"",
+          "/^Shop: \\S.*$/m.test(out)"
+        ],
+        [
+          "The output has the line \"Items: <number bigger than 0>\"",
+          "/^Items: [1-9]\\d*$/m.test(out)"
+        ],
+        [
+          "The output has the line \"Price: <number>\"",
+          "/^Price: \\d+(\\.\\d+)?$/m.test(out)"
+        ],
+        [
+          "Your own comment (a line starting with //, besides the \"My Shop\" and \"Step\" lines)",
+          "src.split('\\n').filter(l => l.trim().startsWith('//') && !/My Shop|Step \\d/.test(l)).length >= 1"
+        ]
+      ],
+      "hint": "// Information about my shop\nstring shopName = \"Dushanbe Market\";\nint itemsCount = 40;\ndouble price = 3.5;\n\ncout << \"Shop: \" << shopName << endl;\ncout << \"Items: \" << itemsCount << endl;\ncout << \"Price: \" << price << endl;"
+    },
+    {
+      "after": "Strings and Math",
+      "t": "Shop name and total value",
+      "goal": "Print the length of the shop name (\"Name length: <number>\"), a line \"Welcome to <SHOP NAME IN CAPITALS>!\" and the total value of all items (price × itemsCount) with exactly 2 decimals: \"Total value: <number>\". Use fixed and setprecision(2) from <iomanip>.",
+      "checks": [
+        [
+          "\"Name length: <number>\" is the real length of the shop name",
+          "(s => s && (n => n && Number(n[1]) === s[1].length)(out.match(/^Name length: (\\d+)$/m)))(out.match(/^Shop: (.*)$/m))"
+        ],
+        [
+          "\"Welcome to <SHOP NAME>!\" in capital letters",
+          "(s => s && out.split('\\n').includes('Welcome to ' + s[1].toUpperCase() + '!'))(out.match(/^Shop: (.*)$/m))"
+        ],
+        [
+          "fixed and setprecision(2) from <iomanip> are used",
+          "/#include\\s*<iomanip>/.test(src) && /setprecision\\s*\\(\\s*2\\s*\\)/.test(src)"
+        ],
+        [
+          "\"Total value: <price × items>\" with 2 decimals",
+          "/^Total value: \\d+\\.\\d\\d$/m.test(out) && Math.abs((m => m ? Number(m[1]) : NaN)(out.match(/^Total value: (-?\\d+(?:\\.\\d+)?)%?$/m)) - (m => m ? Number(m[1]) : NaN)(out.match(/^Items: (-?\\d+(?:\\.\\d+)?)%?$/m)) * (m => m ? Number(m[1]) : NaN)(out.match(/^Price: (-?\\d+(?:\\.\\d+)?)%?$/m))) < 0.01"
+        ]
+      ],
+      "hint": "// At the top, next to the other #include lines:\n#include <iomanip>\n\n// Inside main(), after Step 1:\ncout << \"Name length: \" << shopName.length() << endl;\nstring big = shopName;\nfor (char &c : big) c = toupper(c);\ncout << \"Welcome to \" << big << \"!\" << endl;\ndouble total = price * itemsCount;\ncout << fixed << setprecision(2);\ncout << \"Total value: \" << total << endl;"
+    },
+    {
+      "after": "Conditions and Loops",
+      "t": "Discounts and opening days",
+      "goal": "If the total value is more than 100, print \"Discount: 10%\", otherwise \"Discount: 0%\". Then use a loop to print the opening days: \"Day 1: open\" … \"Day 6: open\" and \"Day 7: closed\".",
+      "checks": [
+        [
+          "The right discount: 10% when the total is more than 100, else 0%",
+          "/^Discount: (10|0)%$/m.test(out) && (m => m ? Number(m[1]) : NaN)(out.match(/^Discount: (-?\\d+(?:\\.\\d+)?)%?$/m)) === ((m => m ? Number(m[1]) : NaN)(out.match(/^Total value: (-?\\d+(?:\\.\\d+)?)%?$/m)) > 100 ? 10 : 0)"
+        ],
+        [
+          "\"Day 1: open\" … \"Day 6: open\" and \"Day 7: closed\"",
+          "[1,2,3,4,5,6].every(d => out.split('\\n').includes('Day ' + d + ': open')) && out.split('\\n').includes('Day 7: closed')"
+        ],
+        [
+          "A loop (for or while) is used",
+          "/\\b(for|while)\\s*\\(/.test(src)"
+        ]
+      ],
+      "hint": "// Inside main(), after Step 2:\nif (total > 100) {\n    cout << \"Discount: 10%\" << endl;\n} else {\n    cout << \"Discount: 0%\" << endl;\n}\nfor (int day = 1; day <= 7; day++) {\n    if (day == 7) cout << \"Day \" << day << \": closed\" << endl;\n    else cout << \"Day \" << day << \": open\" << endl;\n}"
+    },
+    {
+      "after": "Arrays and Vectors",
+      "t": "A list of products",
+      "goal": "Make a vector<string> products and a vector<double> prices (the same size, at least 3 items – add at least one with push_back). Print each product as \"<number>. <name> - <price>\" (for example \"1. Bread - 4.50\") and then \"Products: <count>\".",
+      "checks": [
+        [
+          "A vector<string> products and a vector<double> prices",
+          "/vector\\s*<\\s*string\\s*>\\s*products/.test(src) && /vector\\s*<\\s*double\\s*>\\s*prices/.test(src)"
+        ],
+        [
+          "push_back adds an item",
+          "/push_back\\s*\\(/.test(src)"
+        ],
+        [
+          "At least 3 lines like \"1. Bread - 4.50\", numbered 1, 2, 3 …",
+          "(l => l.length >= 3 && l.every((x, i) => x.startsWith((i + 1) + '. ')))(out.split('\\n').filter(x => /^\\d+\\. .+ - \\d+(\\.\\d+)?$/.test(x)))"
+        ],
+        [
+          "\"Products: <count>\" matches the number of product lines",
+          "(out.split('\\n').filter(x => /^\\d+\\. .+ - \\d+(\\.\\d+)?$/.test(x)).length) === (m => m ? Number(m[1]) : NaN)(out.match(/^Products: (-?\\d+(?:\\.\\d+)?)%?$/m))"
+        ]
+      ],
+      "hint": "// At the top:\n#include <vector>\n\n// Inside main(), after Step 3:\nvector<string> products = {\"Bread\", \"Milk\"};\nvector<double> prices = {4.5, 9.0};\nproducts.push_back(\"Apples\");\nprices.push_back(12.75);\nfor (int i = 0; i < (int)products.size(); i++) {\n    cout << i + 1 << \". \" << products[i] << \" - \" << prices[i] << endl;\n}\ncout << \"Products: \" << products.size() << endl;"
+    },
+    {
+      "after": "Functions",
+      "t": "Functions do the work",
+      "goal": "Above main(), write the functions double totalPrice(const vector<double> &list) and double averagePrice(const vector<double> &list). Use them to print \"Sum of prices: <number>\" and \"Average price: <number>\".",
+      "checks": [
+        [
+          "Functions totalPrice and averagePrice are written above main()",
+          "(i => i > 0 && /double\\s+totalPrice\\s*\\(/.test(src.slice(0, i)) && /double\\s+averagePrice\\s*\\(/.test(src.slice(0, i)))(src.search(/int\\s+main\\s*\\(/))"
+        ],
+        [
+          "\"Sum of prices: <number>\" is correct",
+          "(ps => ps.length > 0 && Math.abs(ps.reduce((a, b) => a + b, 0) - (m => m ? Number(m[1]) : NaN)(out.match(/^Sum of prices: (-?\\d+(?:\\.\\d+)?)%?$/m))) < 0.02)(out.split('\\n').filter(x => /^\\d+\\. .+ - \\d+(\\.\\d+)?$/.test(x)).map(x => Number(x.split(' - ').pop())))"
+        ],
+        [
+          "\"Average price: <number>\" is correct",
+          "(ps => ps.length > 0 && Math.abs(ps.reduce((a, b) => a + b, 0) / ps.length - (m => m ? Number(m[1]) : NaN)(out.match(/^Average price: (-?\\d+(?:\\.\\d+)?)%?$/m))) < 0.02)(out.split('\\n').filter(x => /^\\d+\\. .+ - \\d+(\\.\\d+)?$/.test(x)).map(x => Number(x.split(' - ').pop())))"
+        ]
+      ],
+      "hint": "// ABOVE int main():\ndouble totalPrice(const vector<double> &list) {\n    double sum = 0;\n    for (double p : list) sum += p;\n    return sum;\n}\n\ndouble averagePrice(const vector<double> &list) {\n    if (list.empty()) return 0;\n    return totalPrice(list) / list.size();\n}\n\n// Inside main(), after Step 4:\ncout << \"Sum of prices: \" << totalPrice(prices) << endl;\ncout << \"Average price: \" << averagePrice(prices) << endl;"
+    },
+    {
+      "after": "Pointers and Memory",
+      "t": "A big sale",
+      "goal": "Above main(), write void applyDiscount(double &p, double percent) that changes the price by reference. Print \"Sale prices:\", then give every product a 10% discount and print \"<name>: <new price>\". Find the cheapest price with a pointer (double *cheapest = &prices[...]) and print \"Cheapest: <price>\".",
+      "checks": [
+        [
+          "void applyDiscount(double &p, ...) changes the price by reference",
+          "/void\\s+applyDiscount\\s*\\(\\s*double\\s*&/.test(src)"
+        ],
+        [
+          "\"Sale prices:\" and a line \"<name>: <price>\" for each product with 10% off",
+          "(ps => out.split('\\n').includes('Sale prices:') && ps.length > 0 && ps.every(([n, p]) => (m => m && Math.abs(Number(m[1]) - p * 0.9) < 0.02)(out.match(new RegExp('^' + n.replace(/[.*+?^${}()|[\\]\\\\]/g, '\\\\$&') + ': (\\\\d+(?:\\\\.\\\\d+)?)$', 'm')))))(out.split('\\n').filter(x => /^\\d+\\. .+ - \\d+(\\.\\d+)?$/.test(x)).map(x => [x.replace(/^\\d+\\. /, '').split(' - ').slice(0, -1).join(' - '), Number(x.split(' - ').pop())]))"
+        ],
+        [
+          "A pointer to a price is used (double *name = &...)",
+          "/double\\s*\\*\\s*\\w+\\s*=\\s*&/.test(src)"
+        ],
+        [
+          "\"Cheapest: <price>\" is the lowest sale price",
+          "(ps => ps.length > 0 && Math.abs(Math.min(...ps) * 0.9 - (m => m ? Number(m[1]) : NaN)(out.match(/^Cheapest: (-?\\d+(?:\\.\\d+)?)%?$/m))) < 0.02)(out.split('\\n').filter(x => /^\\d+\\. .+ - \\d+(\\.\\d+)?$/.test(x)).map(x => Number(x.split(' - ').pop())))"
+        ]
+      ],
+      "hint": "// ABOVE int main():\nvoid applyDiscount(double &p, double percent) {\n    p = p - p * percent / 100;\n}\n\n// Inside main(), after Step 5:\ncout << \"Sale prices:\" << endl;\nfor (int i = 0; i < (int)prices.size(); i++) {\n    applyDiscount(prices[i], 10);\n    cout << products[i] << \": \" << prices[i] << endl;\n}\ndouble *cheapest = &prices[0];\nfor (int i = 1; i < (int)prices.size(); i++) {\n    if (prices[i] < *cheapest) cheapest = &prices[i];\n}\ncout << \"Cheapest: \" << *cheapest << endl;"
+    },
+    {
+      "after": "Object-Oriented C++",
+      "t": "Products as objects",
+      "goal": "Above main(), write a class Product with private name, price and quantity, a constructor, getters and a method value() (price × quantity). Make a vector<Product> stock with at least 3 products. Print \"Stock:\", then one line per product \"<name> x<quantity> = <value>\", and finally \"Stock value: <sum of all values>\".",
+      "checks": [
+        [
+          "A class Product with private members",
+          "/class\\s+Product\\b/.test(src) && /private\\s*:/.test(src)"
+        ],
+        [
+          "Product has a constructor and a method value()",
+          "/Product\\s*\\([^)]*string[^)]*\\)/.test(src) && /value\\s*\\(\\s*\\)/.test(src)"
+        ],
+        [
+          "\"Stock:\" and at least 3 lines like \"Bread x20 = 90.00\"",
+          "out.split('\\n').includes('Stock:') && out.split('\\n').filter(x => /^.+ x\\d+ = \\d+\\.\\d\\d$/.test(x)).length >= 3"
+        ],
+        [
+          "\"Stock value: <number>\" is the sum of all values",
+          "(vs => vs.length >= 3 && Math.abs(vs.reduce((a, b) => a + b, 0) - (m => m ? Number(m[1]) : NaN)(out.match(/^Stock value: (-?\\d+(?:\\.\\d+)?)%?$/m))) < 0.02)(out.split('\\n').filter(x => /^.+ x\\d+ = \\d+\\.\\d\\d$/.test(x)).map(x => Number(x.split(' = ').pop())))"
+        ]
+      ],
+      "hint": "// ABOVE int main():\nclass Product {\nprivate:\n    string name;\n    double price;\n    int quantity;\npublic:\n    Product(string n, double p, int q) : name(n), price(p), quantity(q) {}\n    string getName() const { return name; }\n    double getPrice() const { return price; }\n    int getQuantity() const { return quantity; }\n    double value() const { return price * quantity; }\n};\n\n// Inside main(), after Step 6:\nvector<Product> stock = { Product(\"Bread\", 4.5, 20), Product(\"Milk\", 9.0, 12), Product(\"Apples\", 12.75, 8) };\ndouble stockValue = 0;\ncout << \"Stock:\" << endl;\nfor (const Product &p : stock) {\n    cout << p.getName() << \" x\" << p.getQuantity() << \" = \" << p.value() << endl;\n    stockValue += p.value();\n}\ncout << \"Stock value: \" << stockValue << endl;"
+    },
+    {
+      "after": "Advanced C++",
+      "t": "Sales, sorting and errors",
+      "goal": "Count sales in a map<string, int>. Write a function sell(...) that throws an exception when the count is 0 or less – call it once with a wrong count and catch the error, printing \"Error: <message>\". Print each sale as \"Sold <name>: <count>\" and \"Best seller: <name>\". Sort the stock with sort and a lambda (most expensive first) and print \"Most expensive: <name>\".",
+      "checks": [
+        [
+          "A map<string, int> counts the sales",
+          "/map\\s*<\\s*string\\s*,\\s*int\\s*>/.test(src)"
+        ],
+        [
+          "An exception is thrown and caught, and \"Error: ...\" is printed",
+          "/throw\\s+/.test(src) && /catch\\s*\\(/.test(src) && /^Error: .+$/m.test(out)"
+        ],
+        [
+          "\"Best seller: <name>\" has the biggest \"Sold <name>: <count>\"",
+          "(ss => ss.length > 0 && (b => b && ss.some(([n, c]) => n === b[1] && c === Math.max(...ss.map(s => s[1]))))(out.match(/^Best seller: (.+)$/m)))([...out.matchAll(/^Sold (.+): (\\d+)$/gm)].map(m => [m[1], Number(m[2])]))"
+        ],
+        [
+          "sort with a lambda, and \"Most expensive: <name>\" is correct",
+          "/sort\\s*\\(/.test(src) && /\\[[^\\]]*\\]\\s*\\(/.test(src) && (ps => ps.length > 0 && (m => m && m[1] === ps.reduce((a, b) => b[1] > a[1] ? b : a)[0])(out.match(/^Most expensive: (.+)$/m)))(out.split('\\n').filter(x => /^.+ x\\d+ = \\d+\\.\\d\\d$/.test(x)).map(x => { const g = x.match(/^(.+) x(\\d+) = (\\d+\\.\\d\\d)$/); return [g[1], Number(g[3]) / Number(g[2])]; }))"
+        ]
+      ],
+      "hint": "// At the top:\n#include <map>\n#include <algorithm>\n#include <stdexcept>\n\n// ABOVE int main():\nvoid sell(map<string, int> &sales, string name, int count) {\n    if (count <= 0) throw invalid_argument(\"count must be bigger than 0\");\n    sales[name] += count;\n}\n\n// Inside main(), after Step 7:\nmap<string, int> sales;\ntry {\n    sell(sales, \"Bread\", 15);\n    sell(sales, \"Milk\", 6);\n    sell(sales, \"Apples\", 9);\n    sell(sales, \"Milk\", -2);\n} catch (const exception &e) {\n    cout << \"Error: \" << e.what() << endl;\n}\nstring best = \"\";\nfor (auto &s : sales) {\n    cout << \"Sold \" << s.first << \": \" << s.second << endl;\n    if (best == \"\" || s.second > sales[best]) best = s.first;\n}\ncout << \"Best seller: \" << best << endl;\nsort(stock.begin(), stock.end(), [](const Product &a, const Product &b) { return a.getPrice() > b.getPrice(); });\ncout << \"Most expensive: \" << stock[0].getName() << endl;"
+    }
+  ]
+};
