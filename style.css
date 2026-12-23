@@ -258,10 +258,10 @@ body.tryit-open .course-strip, body.tryit-open .footer { display: none; }
 
 /* tables */
 .table-wrap { overflow-x: auto; }
-.result-table, .ref-table { border-collapse: collapse; width: 100%; font-size: 15px; }
-.result-table th, .ref-table th { background: var(--black); color: var(--white); text-align: left; padding: 8px 12px; }
-.result-table td, .ref-table td { padding: 8px 12px; border-bottom: 1px solid var(--line); }
-.result-table tr:nth-child(even) td, .ref-table tr:nth-child(even) td { background: var(--paper); }
+.result-table, .ref-table, .lesson-table { border-collapse: collapse; width: 100%; font-size: 15px; }
+.result-table th, .ref-table th, .lesson-table th { background: var(--black); color: var(--white); text-align: left; padding: 8px 12px; }
+.result-table td, .ref-table td, .lesson-table td { padding: 8px 12px; border-bottom: 1px solid var(--line); }
+.result-table tr:nth-child(even) td, .ref-table tr:nth-child(even) td, .lesson-table tr:nth-child(even) td { background: var(--paper); }
 .ref-table td:first-child { white-space: nowrap; }
 .ref-table code { color: var(--green-dark); font-weight: 700; }
 

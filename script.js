@@ -56,6 +56,12 @@ function rich(text, lang) {
       if (kind === 'ul') html.push('<ul>' + rows.map(r => `<li>${inline(r)}</li>`).join('') + '</ul>');
       else if (kind === 'ol') html.push('<ol>' + rows.map(r => `<li>${inline(r)}</li>`).join('') + '</ol>');
       else if (kind === 'note') html.push(`<p class="note">${rows.map(inline).join('<br>')}</p>`);
+      else if (kind === 'table') {
+        const cells = r => r.trim().replace(/^\|/, '').replace(/\|$/, '').split('|').map(c => c.trim());
+        const body = rows.filter(r => !/^\|?[\s:-]+(\|[\s:-]+)+\|?$/.test(r.trim()));
+        const [head, ...rest] = body;
+        html.push(`<div class="table-wrap"><table class="lesson-table"><thead><tr>${cells(head).map(c => `<th>${inline(c)}</th>`).join('')}</tr></thead><tbody>${rest.map(r => `<tr>${cells(r).map(c => `<td>${inline(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`);
+      }
       else html.push('<p>' + rows.map(inline).join('<br>') + '</p>');
       group = null;
     };
@@ -66,6 +72,7 @@ function rich(text, lang) {
       if (/^- /.test(line)) { kind = 'ul'; row = line.slice(2); }
       else if (/^\d+\. /.test(line)) { kind = 'ol'; row = line.replace(/^\d+\. /, ''); }
       else if (line.startsWith('> ')) { kind = 'note'; row = line.slice(2); }
+      else if (/^\|.*\|\s*$/.test(line.trim())) { kind = 'table'; row = line; }
       if (!group || group[0] !== kind) { flush(); group = [kind, []]; }
       group[1].push(row);
     }
@@ -655,11 +662,32 @@ async function checkSqlCode(code, checks) {
   const SQL = await getSql();
   const db = new SQL.Database();
   db.exec(SQL_SEED);
-  let last = [], ok = true;
+  let last = [], ok = true, sets = [];
+  const norm = v => typeof v === 'number' ? String(Math.round(v * 100) / 100) : v === null ? '∅' : String(v).trim().toLowerCase();
+  const rowKey = row => JSON.stringify(row.map(norm).sort());
   try {
-    const res = db.exec(code);
-    if (res.length) { const r = res[res.length - 1]; last = r.values.map(v => Object.fromEntries(r.columns.map((c, i) => [c, v[i]]))); }
+    for (const stmt of db.iterateStatements(code)) {
+      const cols = stmt.getColumnNames();
+      const rows = [];
+      while (stmt.step()) rows.push(stmt.get());
+      if (cols.length) {
+        sets.push(rows);
+        last = rows.map(v => Object.fromEntries(cols.map((c, i) => [c, v[i]])));
+      }
+    }
   } catch { ok = false; }
+  const has = (sql, ordered) => {
+    let ref;
+    try { const r = db.exec(sql); ref = r.length ? r[r.length - 1].values : []; } catch { return false; }
+    const want = ref.map(rowKey);
+    if (!ordered) want.sort();
+    return sets.some(rows => {
+      if (rows.length !== want.length) return false;
+      const got = rows.map(rowKey);
+      if (!ordered) got.sort();
+      return got.every((g, i) => g === want[i]);
+    });
+  };
   const q = sql => {
     try {
       const res = db.exec(sql);
@@ -669,7 +697,7 @@ async function checkSqlCode(code, checks) {
     } catch { return []; }
   };
   const results = checks.map(c => {
-    try { return Boolean(new Function('q', 'src', 'last', 'ok', 'return (' + c + ');')(q, code, last, ok)); } catch { return false; }
+    try { return Boolean(new Function('q', 'src', 'last', 'ok', 'has', 'sets', 'return (' + c + ');')(q, code, last, ok, has, sets)); } catch { return false; }
   });
   db.close();
   return results;
