@@ -304,3 +304,128 @@ ECO.projects.javascript = {
     }
   ]
 };
+
+ECO.projects.python = {
+  title: 'My Grade Book',
+  intro: 'You will build a real grade book program for a class. It starts with a few variables and grows every chapter: grades, lists of marks, functions, saving to a file, classes, a pandas table with a chart – and at the end an AI that predicts the next marks.',
+  mode: 'python',
+  starter: '"""My Grade Book"""\n\n# Step 1: write your code below\n\n',
+  steps: [
+    {
+      after: 'Python Basics',
+      t: 'Start your grade book',
+      goal: 'Create the first variables and print a welcome message. Keep the variable names exactly as written – later steps use them.',
+      checks: [
+        ['A variable app_name with the name of your program (text)', "isinstance(app_name, str) and len(app_name.strip()) > 1"],
+        ['A variable teacher with the teacher\'s name (text)', "isinstance(teacher, str) and len(teacher.strip()) > 1"],
+        ['A variable students_count with a whole number bigger than 0', "type(students_count) is int and students_count > 0"],
+        ['print() shows the app name', "app_name.lower() in out.lower()"],
+        ['print() shows how many students there are', "str(students_count) in out"],
+        ['Your own comment that explains something (a line starting with #, besides the Step 1 line)', "sum(1 for l in src.splitlines() if l.strip().startswith('#') and 'Step 1' not in l) >= 1"]
+      ],
+      hint: '# Information about my class\napp_name = "7A Grade Book"\nteacher = "Firdavs Saidov"\nstudents_count = 3\n\nprint("Welcome to", app_name)\nprint("Students:", students_count)'
+    },
+    {
+      after: 'Strings',
+      t: 'A nice header',
+      goal: 'Make the output look good: print the app name in CAPITAL letters, a line of = signs, and an f-string with the teacher\'s name.',
+      checks: [
+        ['The app name is printed in capital letters (upper())', "'.upper()' in src and app_name.upper() in out"],
+        ['A line of at least 10 equal signs or dashes is printed (like "=" * 30)', "any(len(l.strip()) >= 10 and set(l.strip()) <= set('=-*#~') for l in out.splitlines())"],
+        ['An f-string is used', "'f\"' in src or \"f'\" in src"],
+        ['The teacher\'s name is printed', "teacher in out"]
+      ],
+      hint: 'line = "=" * 30\nprint(line)\nprint(app_name.upper())\nprint(f"Teacher: {teacher}")\nprint(line)'
+    },
+    {
+      after: 'Conditions and Loops',
+      t: 'Grades and a loop',
+      goal: 'Give a test mark a grade word with if / elif / else: 9–10 "Excellent", 7–8 "Good", 5–6 "Satisfactory", below 5 "Not passed". Then use a for loop with range() to print "Student 1", "Student 2" … for every student.',
+      checks: [
+        ['A variable test_mark with a whole number from 1 to 10', "type(test_mark) is int and 1 <= test_mark <= 10"],
+        ['if / elif / else is used', "'elif' in src and 'else' in src"],
+        ['A variable grade with the right word for test_mark', "grade == ('Excellent' if test_mark >= 9 else 'Good' if test_mark >= 7 else 'Satisfactory' if test_mark >= 5 else 'Not passed')"],
+        ['A for loop with range()', "'for ' in src and 'range(' in src"],
+        ['"Student 1", "Student 2" … are printed for every student', "students_count >= 1 and all(f'Student {i}' in out for i in range(1, students_count + 1))"]
+      ],
+      hint: 'test_mark = 8\nif test_mark >= 9:\n    grade = "Excellent"\nelif test_mark >= 7:\n    grade = "Good"\nelif test_mark >= 5:\n    grade = "Satisfactory"\nelse:\n    grade = "Not passed"\nprint(f"Mark {test_mark}: {grade}")\n\nfor i in range(1, students_count + 1):\n    print(f"Student {i}")'
+    },
+    {
+      after: 'Data Structures',
+      t: 'A dictionary of students',
+      goal: 'Store the class in a dictionary: the key is the student\'s name, the value is a list of marks. Start with at least 3 students. Now students_count comes from the dictionary.',
+      checks: [
+        ['A dictionary students with at least 3 names and a list of whole-number marks for each', "isinstance(students, dict) and len(students) >= 3 and all(isinstance(m, list) and len(m) > 0 and all(type(x) is int for x in m) for m in students.values())"],
+        ['students_count is the number of students in the dictionary', "students_count == len(students)"],
+        ['Every student\'s name is printed (use .items())', "'.items()' in src and all(name in out for name in students)"],
+        ['A dictionary best_marks with each student\'s highest mark (a comprehension)', "isinstance(best_marks, dict) and best_marks == {n: max(m) for n, m in students.items()}"]
+      ],
+      hint: 'students = {\n    "Ali": [9, 8, 10],\n    "Sino": [10, 9, 9],\n    "Umed": [6, 7, 5]\n}\nstudents_count = len(students)\n\nfor name, marks in students.items():\n    print(name, marks)\n\nbest_marks = {name: max(marks) for name, marks in students.items()}\nprint(best_marks)'
+    },
+    {
+      after: 'Functions',
+      t: 'Functions do the work',
+      goal: 'Write functions: average(marks) returns the average rounded to 1 decimal (0 for an empty list), grade_for(avg) returns the grade word, best_student() returns the name with the highest average, and report() prints every student with the average and the grade. Call report().',
+      checks: [
+        ['average([8, 9, 10]) is 9 and average([7, 8]) is 7.5', "average([8, 9, 10]) == 9 and average([7, 8]) == 7.5"],
+        ['average([]) is 0 – no error!', "average([]) == 0"],
+        ['grade_for(avg) gives Excellent / Good / Satisfactory / Not passed', "grade_for(9.5) == 'Excellent' and grade_for(7) == 'Good' and grade_for(5.5) == 'Satisfactory' and grade_for(4.9) == 'Not passed'"],
+        ['best_student() returns the name with the highest average', "best_student() == max(students, key=lambda n: average(students[n]))"],
+        ['report() was called and printed every student\'s average', "'report()' in src and all(str(average(m)) in out for m in students.values())"]
+      ],
+      hint: 'def average(marks):\n    if len(marks) == 0:\n        return 0\n    return round(sum(marks) / len(marks), 1)\n\ndef grade_for(avg):\n    if avg >= 9:\n        return "Excellent"\n    elif avg >= 7:\n        return "Good"\n    elif avg >= 5:\n        return "Satisfactory"\n    return "Not passed"\n\ndef best_student():\n    return max(students, key=lambda name: average(students[name]))\n\ndef report():\n    for name, marks in students.items():\n        avg = average(marks)\n        print(f"{name:<8} {avg:>4}  {grade_for(avg)}")\n\nreport()'
+    },
+    {
+      after: 'Errors, Modules and Files',
+      t: 'Safe marks and saving',
+      goal: 'add_mark(name, mark) adds a mark but raises a ValueError when the mark is not 1–10. save_data(filename) saves the students to a JSON file and load_data(filename) reads it back – and returns an empty dictionary if the file does not exist.',
+      checks: [
+        ['add_mark(name, mark) adds the mark to that student', "(lambda n: (add_mark(n, 10), students[n][-1] == 10, students[n].pop())[1])(next(iter(students)))"],
+        ['add_mark raises a ValueError for a mark like 15', "_raises(lambda: add_mark(next(iter(students)), 15), ValueError) and _raises(lambda: add_mark(next(iter(students)), 0), ValueError)"],
+        ['The json module is imported', "'import json' in src"],
+        ['save_data and load_data save and read the students', "(save_data('check_book.json'), load_data('check_book.json') == students)[-1]"],
+        ['load_data returns {} when the file does not exist (try / except)', "'except' in src and load_data('no_such_file_123.json') == {}"]
+      ],
+      hint: 'import json\n\ndef add_mark(name, mark):\n    if not 1 <= mark <= 10:\n        raise ValueError("A mark must be from 1 to 10")\n    students[name].append(mark)\n\ndef save_data(filename):\n    with open(filename, "w") as f:\n        json.dump(students, f)\n\ndef load_data(filename):\n    try:\n        with open(filename) as f:\n            return json.load(f)\n    except FileNotFoundError:\n        return {}\n\ntry:\n    add_mark("Ali", 15)\nexcept ValueError as error:\n    print("Error:", error)'
+    },
+    {
+      after: 'Object-Oriented Python',
+      t: 'Classes',
+      goal: 'Make a class Student (name, marks, add_mark(), average(), __str__) and a class GradeBook that holds Student objects, with len() and best(). Create book = GradeBook(students) from your dictionary.',
+      checks: [
+        ['Student("Test", [8, 10]) has the name and average() 9', "(lambda s: s.name == 'Test' and s.average() == 9)(Student('Test', [8, 10]))"],
+        ['Student.add_mark adds a mark and raises ValueError for 11', "(lambda s: (s.add_mark(7), s.marks == [7])[-1])(Student('T', [])) and _raises(lambda: Student('T', []).add_mark(11), ValueError)"],
+        ['print(student) shows the name (__str__)', "'Test' in str(Student('Test', [9]))"],
+        ['book is a GradeBook with one Student for every name (len(book))', "isinstance(book, GradeBook) and len(book) == len(students)"],
+        ['book.best() returns the Student with the highest average', "book.best().name == best_student()"]
+      ],
+      hint: 'class Student:\n    def __init__(self, name, marks):\n        self.name = name\n        self.marks = list(marks)\n\n    def add_mark(self, mark):\n        if not 1 <= mark <= 10:\n            raise ValueError("A mark must be from 1 to 10")\n        self.marks.append(mark)\n\n    def average(self):\n        return average(self.marks)\n\n    def __str__(self):\n        return f"{self.name}: {self.average()}"\n\nclass GradeBook:\n    def __init__(self, data):\n        self.students = [Student(n, m) for n, m in data.items()]\n\n    def __len__(self):\n        return len(self.students)\n\n    def best(self):\n        return max(self.students, key=lambda s: s.average())\n\nbook = GradeBook(students)\nprint("Best:", book.best())'
+    },
+    {
+      after: 'Data Science',
+      t: 'A table and a chart',
+      goal: 'Use pandas: make a DataFrame df with the columns "name" and "average", sorted from the best to the weakest student. Print the class average and draw a bar chart with matplotlib.',
+      checks: [
+        ['pandas is imported', "'import pandas' in src"],
+        ['df has the columns name and average, one row per student', "hasattr(df, 'columns') and {'name', 'average'} <= set(df.columns) and len(df) == len(students)"],
+        ['df is sorted from the highest average to the lowest', "list(df['average']) == sorted(df['average'], reverse=True)"],
+        ['The class average is printed with 1 decimal', "f\"{df['average'].mean():.1f}\" in out"],
+        ['A bar chart is drawn with matplotlib', "'matplotlib' in src and ('.bar(' in src or 'kind=\"bar\"' in src or \"kind='bar'\" in src)"]
+      ],
+      hint: 'import pandas as pd\nimport matplotlib.pyplot as plt\n\ndf = pd.DataFrame({\n    "name": list(students.keys()),\n    "average": [average(m) for m in students.values()]\n})\ndf = df.sort_values("average", ascending=False)\nprint(df)\nprint(f"Class average: {df[\'average\'].mean():.1f}")\n\nplt.bar(df["name"], df["average"], color="forestgreen")\nplt.title("Averages")\nplt.show()'
+    },
+    {
+      after: 'Python for AI',
+      t: 'AI predicts the next mark',
+      goal: 'Write predict_next(marks): fit a straight line through the marks (np.polyfit or LinearRegression) and return the next mark, kept between 1 and 10. With only one mark, return that mark. Print a prediction for every student and make a list at_risk with the names whose predicted mark is below 6.',
+      checks: [
+        ['predict_next([5, 6, 7, 8]) is 9 (the trend continues)', "abs(predict_next([5, 6, 7, 8]) - 9) < 0.01"],
+        ['The result stays between 1 and 10: predict_next([8, 9, 10]) is 10', "abs(predict_next([8, 9, 10]) - 10) < 0.01 and abs(predict_next([3, 2, 1]) - 1) < 0.01"],
+        ['With one mark, predict_next returns it: predict_next([7]) is 7', "abs(predict_next([7]) - 7) < 0.01"],
+        ['A prediction is printed for every student (the word "predict" appears in the output)', "'predict' in out.lower() and all(n in out for n in students)"],
+        ['at_risk lists the students whose prediction is below 6', "sorted(at_risk) == sorted(n for n in students if predict_next(students[n]) < 6)"]
+      ],
+      hint: 'import numpy as np\n\ndef predict_next(marks):\n    if len(marks) < 2:\n        return float(marks[0])\n    x = np.arange(len(marks))\n    w, b = np.polyfit(x, marks, 1)\n    return float(np.clip(w * len(marks) + b, 1, 10))\n\nfor name, marks in students.items():\n    print(f"{name}: predicted next mark {predict_next(marks):.1f}")\n\nat_risk = [n for n, m in students.items() if predict_next(m) < 6]\nprint("Needs help:", at_risk)'
+    }
+  ]
+};
