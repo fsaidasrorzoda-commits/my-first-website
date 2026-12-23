@@ -724,3 +724,578 @@ ECO.projects.cpp = {
     }
   ]
 };
+
+ECO.projects.java = {
+ "title": "My Quiz Game",
+ "intro": "You will write a quiz game in Java. It starts with a few variables and grows with every chapter: a title and the max score, results and loops, arrays of questions and a list of players, methods that check answers, questions as objects – and at the end a leaderboard with a map, a lambda and error handling. Keep everything from the earlier steps: every step adds new lines to the same program.",
+ "mode": "java",
+ "starter": "// My Quiz Game\npublic class Main {\n  public static void main(String[] args) {\n    // Step 1: write your code here\n\n  }\n}\n",
+ "steps": [
+  {
+   "after": "Java Basics",
+   "t": "Start your game",
+   "goal": "Create three variables: gameName (String), questionsCount (int, bigger than 0) and pointsPerQuestion (int, bigger than 0). Print three lines exactly like this: \"Game: <game name>\", \"Questions: <count>\" and \"Points per question: <points>\". Keep these names – later steps use them.",
+   "checks": [
+    [
+     "A variable gameName (String)",
+     "/String\\s+gameName\\s*=/.test(src)"
+    ],
+    [
+     "A variable questionsCount (int)",
+     "/int\\s+questionsCount\\s*=/.test(src)"
+    ],
+    [
+     "A variable pointsPerQuestion (int)",
+     "/int\\s+pointsPerQuestion\\s*=/.test(src)"
+    ],
+    [
+     "The output has the line \"Game: <game name>\"",
+     "/^Game: \\S.*$/m.test(out)"
+    ],
+    [
+     "The output has the line \"Questions: <number bigger than 0>\"",
+     "/^Questions: [1-9]\\d*$/m.test(out)"
+    ],
+    [
+     "The output has the line \"Points per question: <number bigger than 0>\"",
+     "/^Points per question: [1-9]\\d*$/m.test(out)"
+    ],
+    [
+     "Your own comment (a line starting with //, besides the \"My Quiz Game\" and \"Step\" lines)",
+     "src.split('\\n').filter(l => l.trim().startsWith('//') && !/My Quiz Game|Step \\d/.test(l)).length >= 1"
+    ]
+   ],
+   "hint": "// Inside main()\n// Information about my game\nString gameName = \"Space Quiz\";\nint questionsCount = 5;\nint pointsPerQuestion = 10;\n\nSystem.out.println(\"Game: \" + gameName);\nSystem.out.println(\"Questions: \" + questionsCount);\nSystem.out.println(\"Points per question: \" + pointsPerQuestion);"
+  },
+  {
+   "after": "Strings and Math",
+   "t": "Title and maximum score",
+   "goal": "Print the game name in capital letters (\"Title: <GAME NAME>\"), its length (\"Name length: <number>\") and the highest possible score (\"Max score: <questionsCount × pointsPerQuestion>\").",
+   "checks": [
+    [
+     "\"Title: <GAME NAME>\" in capital letters",
+     "(g => g && out.split('\\n').includes('Title: ' + g[1].toUpperCase()))(out.match(/^Game: (.*)$/m))"
+    ],
+    [
+     "\"Name length: <number>\" is the real length of the game name",
+     "(g => g && (m => m ? Number(m[1]) : NaN)(out.match(/^Name length: (-?\\d+(?:\\.\\d+)?)$/m)) === g[1].length)(out.match(/^Game: (.*)$/m))"
+    ],
+    [
+     "\"Max score: <questions × points>\" is right",
+     "/^Max score: \\d+$/m.test(out) && (m => m ? Number(m[1]) : NaN)(out.match(/^Max score: (-?\\d+(?:\\.\\d+)?)$/m)) === (m => m ? Number(m[1]) : NaN)(out.match(/^Questions: (-?\\d+(?:\\.\\d+)?)$/m)) * (m => m ? Number(m[1]) : NaN)(out.match(/^Points per question: (-?\\d+(?:\\.\\d+)?)$/m))"
+    ],
+    [
+     "toUpperCase() and length() are used",
+     "/toUpperCase\\s*\\(/.test(src) && /length\\s*\\(\\s*\\)/.test(src)"
+    ]
+   ],
+   "hint": "// Inside main()\nint maxScore = questionsCount * pointsPerQuestion;\nSystem.out.println(\"Title: \" + gameName.toUpperCase());\nSystem.out.println(\"Name length: \" + gameName.length());\nSystem.out.println(\"Max score: \" + maxScore);"
+  },
+  {
+   "after": "Conditions and Loops",
+   "t": "Score, result and question numbers",
+   "goal": "Create int score (from 0 up to the max score) and print \"Score: <score>\". Work out the percent (score × 100 / max score) and print \"Result: Excellent\" when it is 80 or more, \"Result: Good\" when it is 50 or more, else \"Result: Try again\". Then use a loop to print \"Question 1\" … \"Question <questionsCount>\", one per line.",
+   "checks": [
+    [
+     "\"Score: <number>\" between 0 and the max score",
+     "/^Score: \\d+$/m.test(out) && (m => m ? Number(m[1]) : NaN)(out.match(/^Score: (-?\\d+(?:\\.\\d+)?)$/m)) <= (m => m ? Number(m[1]) : NaN)(out.match(/^Max score: (-?\\d+(?:\\.\\d+)?)$/m))"
+    ],
+    [
+     "The right result: Excellent (80% or more), Good (50% or more) or Try again",
+     "(p => /^Result: (Excellent|Good|Try again)$/m.test(out) && out.split('\\n').includes('Result: ' + (p >= 80 ? 'Excellent' : p >= 50 ? 'Good' : 'Try again')))((m => m ? Number(m[1]) : NaN)(out.match(/^Score: (-?\\d+(?:\\.\\d+)?)$/m)) * 100 / (m => m ? Number(m[1]) : NaN)(out.match(/^Max score: (-?\\d+(?:\\.\\d+)?)$/m)))"
+    ],
+    [
+     "if / else is used",
+     "/\\bif\\s*\\(/.test(src) && /\\belse\\b/.test(src)"
+    ],
+    [
+     "\"Question 1\" … \"Question <questionsCount>\" printed with a loop",
+     "(n => n > 0 && out.split('\\n').filter(l => /^Question \\d+$/.test(l)).join(',') === Array.from({length: n}, (_, i) => 'Question ' + (i + 1)).join(','))((m => m ? Number(m[1]) : NaN)(out.match(/^Questions: (-?\\d+(?:\\.\\d+)?)$/m))) && /\\b(for|while)\\s*\\(/.test(src)"
+    ]
+   ],
+   "hint": "// Inside main()\nint score = 40;\nSystem.out.println(\"Score: \" + score);\nint percent = score * 100 / maxScore;\nif (percent >= 80) {\n  System.out.println(\"Result: Excellent\");\n} else if (percent >= 50) {\n  System.out.println(\"Result: Good\");\n} else {\n  System.out.println(\"Result: Try again\");\n}\nfor (int i = 1; i <= questionsCount; i++) {\n  System.out.println(\"Question \" + i);\n}"
+  },
+  {
+   "after": "Arrays and Lists",
+   "t": "Questions and players",
+   "goal": "Make two arrays of the same size, String[] questions and String[] answers (at least 3 items). Print every question as \"Q<number>: <question>\" (Q1, Q2, Q3 …). Then make an ArrayList<String> players, add at least 2 names with add, and print \"Players: <number of players>\".",
+   "checks": [
+    [
+     "Arrays String[] questions and String[] answers",
+     "/String\\s*\\[\\]\\s*questions/.test(src) && /String\\s*\\[\\]\\s*answers/.test(src)"
+    ],
+    [
+     "At least 3 lines \"Q1: …\", \"Q2: …\", \"Q3: …\" in order",
+     "(l => l.length >= 3 && l.every((x, i) => x.startsWith('Q' + (i + 1) + ': ')))(out.split('\\n').filter(x => /^Q\\d+: \\S/.test(x)))"
+    ],
+    [
+     "An ArrayList<String> players with add",
+     "/ArrayList\\s*<\\s*String\\s*>\\s*players/.test(src) && /players\\.add\\s*\\(/.test(src)"
+    ],
+    [
+     "\"Players: <number>\" – at least 2 players",
+     "/^Players: \\d+$/m.test(out) && (m => m ? Number(m[1]) : NaN)(out.match(/^Players: (-?\\d+(?:\\.\\d+)?)$/m)) >= 2"
+    ]
+   ],
+   "hint": "// At the top\nimport java.util.ArrayList;\n// Inside main()\nString[] questions = {\"Capital of Tajikistan?\", \"2 + 2 * 2?\", \"Biggest planet?\"};\nString[] answers = {\"Dushanbe\", \"6\", \"Jupiter\"};\nfor (int i = 0; i < questions.length; i++) {\n  System.out.println(\"Q\" + (i + 1) + \": \" + questions[i]);\n}\nArrayList<String> players = new ArrayList<>();\nplayers.add(\"Ali\");\nplayers.add(\"Malika\");\nSystem.out.println(\"Players: \" + players.size());"
+  },
+  {
+   "after": "Methods",
+   "t": "Methods check the answers",
+   "goal": "Inside class Main (above main) write static boolean checkAnswer(String given, String correct) – it compares with equalsIgnoreCase – and static double percent(int score, int max). Print \"Check 1: \" + checkAnswer(\"Dushanbe\", \"dushanbe\"), \"Check 2: \" + checkAnswer(\"Paris\", \"London\") and \"Percent: \" + percent(score, <max score>).",
+   "checks": [
+    [
+     "A method static boolean checkAnswer(String given, String correct)",
+     "/static\\s+boolean\\s+checkAnswer\\s*\\(\\s*String\\s+\\w+\\s*,\\s*String\\s+\\w+\\s*\\)/.test(src)"
+    ],
+    [
+     "checkAnswer uses equalsIgnoreCase: \"Check 1: true\" and \"Check 2: false\"",
+     "/equalsIgnoreCase\\s*\\(/.test(src) && out.split('\\n').includes('Check 1: true') && out.split('\\n').includes('Check 2: false')"
+    ],
+    [
+     "A method static double percent(int score, int max)",
+     "/static\\s+double\\s+percent\\s*\\(\\s*int\\s+\\w+\\s*,\\s*int\\s+\\w+\\s*\\)/.test(src)"
+    ],
+    [
+     "\"Percent: <score × 100 / max score>\" is right",
+     "Math.abs((m => m ? Number(m[1]) : NaN)(out.match(/^Percent: (-?\\d+(?:\\.\\d+)?)$/m)) - (m => m ? Number(m[1]) : NaN)(out.match(/^Score: (-?\\d+(?:\\.\\d+)?)$/m)) * 100 / (m => m ? Number(m[1]) : NaN)(out.match(/^Max score: (-?\\d+(?:\\.\\d+)?)$/m))) < 0.01"
+    ]
+   ],
+   "hint": "// Inside class Main, above main\nstatic boolean checkAnswer(String given, String correct) {\n  return given.equalsIgnoreCase(correct);\n}\n\nstatic double percent(int score, int max) {\n  return score * 100.0 / max;\n}\n// Inside main()\nSystem.out.println(\"Check 1: \" + checkAnswer(\"Dushanbe\", \"dushanbe\"));\nSystem.out.println(\"Check 2: \" + checkAnswer(\"Paris\", \"London\"));\nSystem.out.println(\"Percent: \" + percent(score, maxScore));"
+  },
+  {
+   "after": "Classes and Objects",
+   "t": "Questions as objects",
+   "goal": "After class Main, write a class Question with private fields text and answer, a constructor Question(String text, String answer), a method getText() and a method isCorrect(String given). Make an ArrayList<Question> quiz with at least 3 questions. Print \"Quiz:\", then one line \"- <text>\" per question, and then \"First answer correct: \" + quiz.get(0).isCorrect(<the right answer of question 1>).",
+   "checks": [
+    [
+     "A class Question with private fields text and answer",
+     "/class\\s+Question\\b/.test(src) && /private\\s+String\\s+text\\s*;/.test(src) && /private\\s+String\\s+answer\\s*;/.test(src)"
+    ],
+    [
+     "A constructor Question(String text, String answer)",
+     "/\\bQuestion\\s*\\(\\s*String\\s+\\w+\\s*,\\s*String\\s+\\w+\\s*\\)\\s*\\{/.test(src)"
+    ],
+    [
+     "Methods getText() and isCorrect(String …)",
+     "/\\bgetText\\s*\\(\\s*\\)\\s*\\{/.test(src) && /\\bisCorrect\\s*\\(\\s*String\\s+\\w+\\s*\\)\\s*\\{/.test(src)"
+    ],
+    [
+     "\"Quiz:\" and then at least 3 lines \"- <question>\"",
+     "(i => i >= 0 && (r => r.length >= 3 && r.every(x => /^- \\S/.test(x)))(out.split('\\n').slice(i + 1, i + 4)))(out.split('\\n').indexOf('Quiz:')) && /ArrayList\\s*<\\s*Question\\s*>\\s*quiz/.test(src)"
+    ],
+    [
+     "\"First answer correct: true\"",
+     "out.split('\\n').includes('First answer correct: true')"
+    ]
+   ],
+   "hint": "// After class Main\nclass Question {\n  private String text;\n  private String answer;\n\n  Question(String text, String answer) {\n    this.text = text;\n    this.answer = answer;\n  }\n\n  String getText() {\n    return text;\n  }\n\n  boolean isCorrect(String given) {\n    return given.equalsIgnoreCase(answer);\n  }\n}\n// Inside main()\nArrayList<Question> quiz = new ArrayList<>();\nfor (int i = 0; i < questions.length; i++) {\n  quiz.add(new Question(questions[i], answers[i]));\n}\nSystem.out.println(\"Quiz:\");\nfor (Question q : quiz) {\n  System.out.println(\"- \" + q.getText());\n}\nSystem.out.println(\"First answer correct: \" + quiz.get(0).isCorrect(\"dushanbe\"));"
+  },
+  {
+   "after": "Advanced Java",
+   "t": "Leaderboard and errors",
+   "goal": "Store the points of at least 3 players in a HashMap<String, Integer>. Sort the players by points with a lambda (highest first) and print \"Leaderboard:\", then \"1. <name> - <points>\", \"2. …\" and so on, and \"Winner: <name of the first player>\". Finally try Integer.parseInt(\"ten\"), catch the NumberFormatException and print \"Error: <message>\".",
+   "checks": [
+    [
+     "A HashMap<String, Integer> (or another Map)",
+     "/Map\\s*<\\s*String\\s*,\\s*Integer\\s*>/.test(src) && /\\.put\\s*\\(/.test(src)"
+    ],
+    [
+     "A lambda (->) sorts the players",
+     "/->/.test(src) && /sort/.test(src)"
+    ],
+    [
+     "\"Leaderboard:\" and at least 3 lines \"1. name - points\", highest first",
+     "(i => i >= 0 && (r => r.length >= 3 && r.every((x, k) => x.startsWith((k + 1) + '. ')) && r.every((x, k) => k === 0 || Number(x.split(' - ').pop()) <= Number(r[k - 1].split(' - ').pop())))(out.split('\\n').slice(i + 1).filter(x => /^\\d+\\. .+ - \\d+$/.test(x))))(out.split('\\n').indexOf('Leaderboard:'))"
+    ],
+    [
+     "\"Winner: <name>\" is the first player on the leaderboard",
+     "(m => m && out.split('\\n').includes('Winner: ' + m[1]))(out.match(/^1\\. (.+) - \\d+$/m))"
+    ],
+    [
+     "try / catch prints \"Error: <message>\"",
+     "/\\btry\\s*\\{/.test(src) && /catch\\s*\\(/.test(src) && /^Error: \\S/m.test(out)"
+    ]
+   ],
+   "hint": "// At the top\nimport java.util.HashMap;\n// Inside main()\nHashMap<String, Integer> points = new HashMap<>();\npoints.put(\"Ali\", 30);\npoints.put(\"Malika\", 50);\npoints.put(\"Daler\", 40);\nArrayList<String> names = new ArrayList<>(points.keySet());\nnames.sort((a, b) -> points.get(b) - points.get(a));\nSystem.out.println(\"Leaderboard:\");\nfor (int i = 0; i < names.size(); i++) {\n  System.out.println((i + 1) + \". \" + names.get(i) + \" - \" + points.get(names.get(i)));\n}\nSystem.out.println(\"Winner: \" + names.get(0));\ntry {\n  int n = Integer.parseInt(\"ten\");\n} catch (NumberFormatException e) {\n  System.out.println(\"Error: \" + e.getMessage());\n}"
+  }
+ ]
+};
+
+ECO.projects.php = {
+ "title": "My Cafe",
+ "intro": "You will write the PHP program of a small cafe. It starts with a few variables and grows with every chapter: a welcome sign and prices, opening hours and tables, a menu array, functions that work out an order, menu items as objects – and at the end data from a web form, JSON, dates and error handling. Keep everything from the earlier steps: every step adds new lines to the same program.",
+ "mode": "php",
+ "starter": "<?php\n// My Cafe\n\n// Step 1: write your code here\n\n",
+ "steps": [
+  {
+   "after": "PHP Basics",
+   "t": "Open your cafe",
+   "goal": "Create three variables: $cafeName (text), $tables (a whole number bigger than 0) and $coffeePrice (a number). Print three lines exactly like this: \"Cafe: <cafe name>\", \"Tables: <number>\" and \"Coffee price: <price>\". Keep these names – later steps use them.",
+   "checks": [
+    [
+     "A variable $cafeName",
+     "/\\$cafeName\\s*=/.test(src)"
+    ],
+    [
+     "A variable $tables",
+     "/\\$tables\\s*=/.test(src)"
+    ],
+    [
+     "A variable $coffeePrice",
+     "/\\$coffeePrice\\s*=/.test(src)"
+    ],
+    [
+     "The output has the line \"Cafe: <cafe name>\"",
+     "/^Cafe: \\S.*$/m.test(out)"
+    ],
+    [
+     "The output has the line \"Tables: <number bigger than 0>\"",
+     "/^Tables: [1-9]\\d*$/m.test(out)"
+    ],
+    [
+     "The output has the line \"Coffee price: <number>\"",
+     "/^Coffee price: \\d+(\\.\\d+)?$/m.test(out)"
+    ],
+    [
+     "Your own comment (// or #, besides the \"My Cafe\" and \"Step\" lines)",
+     "src.split('\\n').filter(l => /^\\s*(\\/\\/|#)/.test(l) && !/My Cafe|Step \\d/.test(l)).length >= 1"
+    ]
+   ],
+   "hint": "// Information about my cafe\n$cafeName = \"Rohat\";\n$tables = 4;\n$coffeePrice = 12.5;\n\necho \"Cafe: $cafeName\\n\";\necho \"Tables: $tables\\n\";\necho \"Coffee price: $coffeePrice\\n\";"
+  },
+  {
+   "after": "Strings and Math",
+   "t": "Welcome sign and prices",
+   "goal": "Print \"Welcome to <CAFE NAME IN CAPITALS>!\", the length of the name (\"Name length: <number>\") and the price of 3 coffees with 2 decimals: \"Price for 3 coffees: <number>\" (use number_format or sprintf).",
+   "checks": [
+    [
+     "\"Welcome to <CAFE NAME>!\" in capital letters",
+     "(c => c && out.split('\\n').includes('Welcome to ' + c[1].toUpperCase() + '!'))(out.match(/^Cafe: (.*)$/m))"
+    ],
+    [
+     "\"Name length: <number>\" is the real length of the name",
+     "(c => c && (m => m ? Number(m[1]) : NaN)(out.match(/^Name length: (-?\\d+(?:\\.\\d+)?)$/m)) === c[1].length)(out.match(/^Cafe: (.*)$/m))"
+    ],
+    [
+     "\"Price for 3 coffees: <number with 2 decimals>\" is right",
+     "/^Price for 3 coffees: \\d+\\.\\d\\d$/m.test(out) && Math.abs((m => m ? Number(m[1]) : NaN)(out.match(/^Price for 3 coffees: (-?\\d+(?:\\.\\d+)?)$/m)) - 3 * (m => m ? Number(m[1]) : NaN)(out.match(/^Coffee price: (-?\\d+(?:\\.\\d+)?)$/m))) < 0.01"
+    ],
+    [
+     "strtoupper and strlen are used",
+     "/strtoupper\\s*\\(/.test(src) && /strlen\\s*\\(/.test(src)"
+    ]
+   ],
+   "hint": "echo \"Welcome to \" . strtoupper($cafeName) . \"!\\n\";\necho \"Name length: \" . strlen($cafeName) . \"\\n\";\necho \"Price for 3 coffees: \" . number_format($coffeePrice * 3, 2) . \"\\n\";"
+  },
+  {
+   "after": "Conditions and Loops",
+   "t": "Opening hours and tables",
+   "goal": "Create $hour (0–23) and print \"Hour: <hour>\". The cafe is open from 8 until 20: print \"Status: Open\" when $hour is 8 or more and less than 20, else \"Status: Closed\". Then use a loop to print \"Table 1: free\" … \"Table <$tables>: free\".",
+   "checks": [
+    [
+     "\"Hour: <0–23>\"",
+     "/^Hour: \\d+$/m.test(out) && (m => m ? Number(m[1]) : NaN)(out.match(/^Hour: (-?\\d+(?:\\.\\d+)?)$/m)) <= 23"
+    ],
+    [
+     "The right status: Open from 8 until 20, else Closed",
+     "(h => out.split('\\n').includes('Status: ' + (h >= 8 && h < 20 ? 'Open' : 'Closed')))((m => m ? Number(m[1]) : NaN)(out.match(/^Hour: (-?\\d+(?:\\.\\d+)?)$/m)))"
+    ],
+    [
+     "if / else is used",
+     "/\\bif\\s*\\(/.test(src) && /\\belse\\b/.test(src)"
+    ],
+    [
+     "\"Table 1: free\" … \"Table <tables>: free\" printed with a loop",
+     "(n => n > 0 && out.split('\\n').filter(l => /^Table \\d+: free$/.test(l)).join(',') === Array.from({length: n}, (_, i) => 'Table ' + (i + 1) + ': free').join(','))((m => m ? Number(m[1]) : NaN)(out.match(/^Tables: (-?\\d+(?:\\.\\d+)?)$/m))) && /\\b(for|while|foreach)\\s*\\(/.test(src)"
+    ]
+   ],
+   "hint": "$hour = 14;\necho \"Hour: $hour\\n\";\nif ($hour >= 8 && $hour < 20) {\n  echo \"Status: Open\\n\";\n} else {\n  echo \"Status: Closed\\n\";\n}\nfor ($i = 1; $i <= $tables; $i++) {\n  echo \"Table $i: free\\n\";\n}"
+  },
+  {
+   "after": "Arrays",
+   "t": "The menu",
+   "goal": "Make an associative array $menu with at least 3 items (name => price). Print \"Menu:\", then one line \"- <name>: <price>\" per item with foreach, then \"Menu items: <count>\" and \"Cheapest: <lowest price>\" (use count and min).",
+   "checks": [
+    [
+     "An associative array $menu with =>",
+     "/\\$menu\\s*=\\s*(\\[|array\\s*\\()[\\s\\S]*=>/.test(src)"
+    ],
+    [
+     "\"Menu:\" and at least 3 lines \"- <name>: <price>\"",
+     "out.split('\\n').includes('Menu:') && Object.keys(Object.fromEntries((out.match(/^- .+: \\d+(?:\\.\\d+)?$/gm) || []).map(l => { const m = l.match(/^- (.+): (\\d+(?:\\.\\d+)?)$/); return [m[1], Number(m[2])]; }))).length >= 3"
+    ],
+    [
+     "\"Menu items: <count>\" is right",
+     "/^Menu items: \\d+$/m.test(out) && (m => m ? Number(m[1]) : NaN)(out.match(/^Menu items: (-?\\d+(?:\\.\\d+)?)$/m)) === Object.keys(Object.fromEntries((out.match(/^- .+: \\d+(?:\\.\\d+)?$/gm) || []).map(l => { const m = l.match(/^- (.+): (\\d+(?:\\.\\d+)?)$/); return [m[1], Number(m[2])]; }))).length"
+    ],
+    [
+     "\"Cheapest: <lowest price>\" is right",
+     "/^Cheapest: /m.test(out) && (m => m ? Number(m[1]) : NaN)(out.match(/^Cheapest: (-?\\d+(?:\\.\\d+)?)$/m)) === Math.min(...Object.values(Object.fromEntries((out.match(/^- .+: \\d+(?:\\.\\d+)?$/gm) || []).map(l => { const m = l.match(/^- (.+): (\\d+(?:\\.\\d+)?)$/); return [m[1], Number(m[2])]; }))))"
+    ]
+   ],
+   "hint": "$menu = [\n  \"Coffee\" => $coffeePrice,\n  \"Tea\" => 6,\n  \"Samsa\" => 8,\n];\necho \"Menu:\\n\";\nforeach ($menu as $name => $price) {\n  echo \"- $name: $price\\n\";\n}\necho \"Menu items: \" . count($menu) . \"\\n\";\necho \"Cheapest: \" . min($menu) . \"\\n\";"
+  },
+  {
+   "after": "Functions",
+   "t": "Functions take the order",
+   "goal": "Write function orderTotal(array $order, array $menu): float, where $order is name => count. Make an $order with at least 2 items from the menu. Print \"Order:\", one line \"<count> x <name>\" per item, then \"Order total: <total>\". Also write function applyDiscount(float $total, int $percent = 10): float and print \"With discount: \" . applyDiscount(<total>).",
+   "checks": [
+    [
+     "function orderTotal(array $order, array $menu): float",
+     "/function\\s+orderTotal\\s*\\(\\s*array\\s+\\$\\w+\\s*,\\s*array\\s+\\$\\w+\\s*\\)\\s*:\\s*float/.test(src)"
+    ],
+    [
+     "\"Order:\" and at least 2 lines \"<count> x <name>\" with names from the menu",
+     "(m => (l => l.length >= 2 && l.every(x => x[2] in m))((out.split('Order:\\n')[1] || '').split('\\n').map(x => x.match(/^(\\d+) x (.+)$/)).filter(Boolean)))(Object.fromEntries((out.match(/^- .+: \\d+(?:\\.\\d+)?$/gm) || []).map(l => { const m = l.match(/^- (.+): (\\d+(?:\\.\\d+)?)$/); return [m[1], Number(m[2])]; })))"
+    ],
+    [
+     "\"Order total: <total>\" is right",
+     "(m => Math.abs((out.split('Order:\\n')[1] || '').split('\\n').map(x => x.match(/^(\\d+) x (.+)$/)).filter(Boolean).reduce((s, x) => s + Number(x[1]) * m[x[2]], 0) - (m => m ? Number(m[1]) : NaN)(out.match(/^Order total: (-?\\d+(?:\\.\\d+)?)$/m))) < 0.01)(Object.fromEntries((out.match(/^- .+: \\d+(?:\\.\\d+)?$/gm) || []).map(l => { const m = l.match(/^- (.+): (\\d+(?:\\.\\d+)?)$/); return [m[1], Number(m[2])]; })))"
+    ],
+    [
+     "applyDiscount with a default of 10 – \"With discount: <total – 10%>\"",
+     "/function\\s+applyDiscount\\s*\\([^)]*=\\s*10\\s*\\)/.test(src) && Math.abs((m => m ? Number(m[1]) : NaN)(out.match(/^With discount: (-?\\d+(?:\\.\\d+)?)$/m)) - (m => m ? Number(m[1]) : NaN)(out.match(/^Order total: (-?\\d+(?:\\.\\d+)?)$/m)) * 0.9) < 0.01"
+    ]
+   ],
+   "hint": "function orderTotal(array $order, array $menu): float {\n  $total = 0;\n  foreach ($order as $name => $count) {\n    $total += $menu[$name] * $count;\n  }\n  return $total;\n}\n\nfunction applyDiscount(float $total, int $percent = 10): float {\n  return $total - $total * $percent / 100;\n}\n\n$order = [\"Tea\" => 2, \"Samsa\" => 3];\necho \"Order:\\n\";\nforeach ($order as $name => $count) {\n  echo \"$count x $name\\n\";\n}\n$total = orderTotal($order, $menu);\necho \"Order total: $total\\n\";\necho \"With discount: \" . applyDiscount($total) . \"\\n\";"
+  },
+  {
+   "after": "Object-Oriented PHP",
+   "t": "Menu items as objects",
+   "goal": "Write a class MenuItem with private properties $name and $price, a constructor, getName(), getPrice() and label() that returns \"<name> (<price>)\". Make an array of at least 3 MenuItem objects from your menu. Print \"Menu objects:\", one label per line, and \"Most expensive: <name>\".",
+   "checks": [
+    [
+     "A class MenuItem with private $name and $price",
+     "/class\\s+MenuItem\\b/.test(src) && /private\\s+(\\w+\\s+)?\\$name/.test(src) && /private\\s+(\\w+\\s+)?\\$price/.test(src)"
+    ],
+    [
+     "A constructor and the methods getName, getPrice and label",
+     "/__construct\\s*\\(/.test(src) && ['getName', 'getPrice', 'label'].every(f => new RegExp('function\\\\s+' + f + '\\\\s*\\\\(').test(src))"
+    ],
+    [
+     "\"Menu objects:\" and at least 3 lines \"<name> (<price>)\"",
+     "(i => i >= 0 && out.split('\\n').slice(i + 1, i + 4).every(x => /^.+ \\(\\d+(\\.\\d+)?\\)$/.test(x)))(out.split('\\n').indexOf('Menu objects:')) && /new\\s+MenuItem\\s*\\(/.test(src)"
+    ],
+    [
+     "\"Most expensive: <name>\" is right",
+     "(i => { const r = out.split('\\n').slice(i + 1).map(x => x.match(/^(.+) \\((\\d+(?:\\.\\d+)?)\\)$/)).filter(Boolean); const best = r.reduce((a, b) => Number(b[2]) > Number(a[2]) ? b : a, r[0]); return r.length >= 3 && out.split('\\n').includes('Most expensive: ' + best[1]); })(out.split('\\n').indexOf('Menu objects:'))"
+    ]
+   ],
+   "hint": "class MenuItem {\n  private $name;\n  private $price;\n\n  public function __construct($name, $price) {\n    $this->name = $name;\n    $this->price = $price;\n  }\n\n  public function getName() {\n    return $this->name;\n  }\n\n  public function getPrice() {\n    return $this->price;\n  }\n\n  public function label() {\n    return \"$this->name ($this->price)\";\n  }\n}\n\n$items = [];\nforeach ($menu as $name => $price) {\n  $items[] = new MenuItem($name, $price);\n}\necho \"Menu objects:\\n\";\n$best = $items[0];\nforeach ($items as $item) {\n  echo $item->label() . \"\\n\";\n  if ($item->getPrice() > $best->getPrice()) $best = $item;\n}\necho \"Most expensive: \" . $best->getName() . \"\\n\";"
+  },
+  {
+   "after": "PHP for the Web",
+   "t": "Orders from a web form",
+   "goal": "Pretend a form was sent: $_GET = [\"table\" => \"3\", \"item\" => \"<b>Tea</b>\"]. Print \"Table from form: <table as a number>\" and \"Item from form: \" with htmlspecialchars. Print your order as JSON: \"JSON: \" . json_encode($order). Print \"Order date: \" . date(\"d.m.Y\"). Finally throw an exception when a table number is bigger than $tables, catch it and print \"Error: <message>\".",
+   "checks": [
+    [
+     "$_GET is used and \"Table from form: 3\"",
+     "/\\$_GET/.test(src) && out.split('\\n').includes('Table from form: 3')"
+    ],
+    [
+     "\"Item from form:\" made safe with htmlspecialchars",
+     "/htmlspecialchars\\s*\\(/.test(src) && /^Item from form: .*&lt;b&gt;/m.test(out)"
+    ],
+    [
+     "\"JSON: …\" is real JSON made with json_encode",
+     "/json_encode\\s*\\(/.test(src) && (m => { try { return m && typeof JSON.parse(m[1]) === 'object'; } catch (e) { return false; } })(out.match(/^JSON: (.+)$/m))"
+    ],
+    [
+     "\"Order date: dd.mm.yyyy\" made with date()",
+     "/date\\s*\\(/.test(src) && /^Order date: \\d\\d\\.\\d\\d\\.\\d{4}$/m.test(out)"
+    ],
+    [
+     "throw, try / catch and \"Error: <message>\"",
+     "/\\bthrow\\s+new\\b/.test(src) && /\\btry\\s*\\{/.test(src) && /catch\\s*\\(/.test(src) && /^Error: \\S/m.test(out)"
+    ]
+   ],
+   "hint": "$_GET = [\"table\" => \"3\", \"item\" => \"<b>Tea</b>\"];\n$table = (int) $_GET[\"table\"];\necho \"Table from form: $table\\n\";\necho \"Item from form: \" . htmlspecialchars($_GET[\"item\"]) . \"\\n\";\necho \"JSON: \" . json_encode($order) . \"\\n\";\necho \"Order date: \" . date(\"d.m.Y\") . \"\\n\";\ntry {\n  $wanted = 9;\n  if ($wanted > $tables) {\n    throw new Exception(\"table $wanted does not exist\");\n  }\n} catch (Exception $e) {\n  echo \"Error: \" . $e->getMessage() . \"\\n\";\n}"
+  }
+ ]
+};
+
+ECO.projects.ruby = {
+ "title": "My Homework Tracker",
+ "intro": "You will write a Ruby program that tracks homework. It starts with a few variables and grows with every chapter: text and study hours, progress and study days, a hash of tasks, methods and blocks, homework as objects – and at the end JSON and error handling. Keep everything from the earlier steps: every step adds new lines to the same program.",
+ "mode": "ruby",
+ "starter": "# My Homework Tracker\n\n# Step 1: write your code here\n\n",
+ "steps": [
+  {
+   "after": "Ruby Basics",
+   "t": "Start your tracker",
+   "goal": "Create three variables: student_name (text), subjects_count (a whole number bigger than 0) and hours_per_day (a number). Print three lines exactly like this: \"Student: <name>\", \"Subjects: <count>\" and \"Hours per day: <hours>\". Keep these names – later steps use them.",
+   "checks": [
+    [
+     "A variable student_name",
+     "/\\bstudent_name\\s*=/.test(src)"
+    ],
+    [
+     "A variable subjects_count",
+     "/\\bsubjects_count\\s*=/.test(src)"
+    ],
+    [
+     "A variable hours_per_day",
+     "/\\bhours_per_day\\s*=/.test(src)"
+    ],
+    [
+     "The output has the line \"Student: <name>\"",
+     "/^Student: \\S.*$/m.test(out)"
+    ],
+    [
+     "The output has the line \"Subjects: <number bigger than 0>\"",
+     "/^Subjects: [1-9]\\d*$/m.test(out)"
+    ],
+    [
+     "The output has the line \"Hours per day: <number>\"",
+     "/^Hours per day: \\d+(\\.\\d+)?$/m.test(out)"
+    ],
+    [
+     "Your own comment (a line starting with #, besides the \"My Homework Tracker\" and \"Step\" lines)",
+     "src.split('\\n').filter(l => /^\\s*#[^{]/.test(l) && !/My Homework Tracker|Step \\d/.test(l)).length >= 1"
+    ]
+   ],
+   "hint": "# Information about me\nstudent_name = \"Malika\"\nsubjects_count = 4\nhours_per_day = 2.5\n\nputs \"Student: #{student_name}\"\nputs \"Subjects: #{subjects_count}\"\nputs \"Hours per day: #{hours_per_day}\""
+  },
+  {
+   "after": "Strings and Numbers",
+   "t": "Name and study hours",
+   "goal": "Print the name in capital letters (\"Name: <NAME>\"), its first letter (\"Initial: <letter>\") and the study hours of a whole week (\"Hours per week: <hours_per_day × 7>\").",
+   "checks": [
+    [
+     "\"Name: <NAME>\" in capital letters",
+     "(s => s && out.split('\\n').includes('Name: ' + s[1].toUpperCase()))(out.match(/^Student: (.*)$/m))"
+    ],
+    [
+     "\"Initial: <first letter of the name>\"",
+     "(s => s && out.split('\\n').includes('Initial: ' + s[1][0]))(out.match(/^Student: (.*)$/m))"
+    ],
+    [
+     "\"Hours per week: <hours × 7>\" is right",
+     "Math.abs((m => m ? Number(m[1]) : NaN)(out.match(/^Hours per week: (-?\\d+(?:\\.\\d+)?)$/m)) - 7 * (m => m ? Number(m[1]) : NaN)(out.match(/^Hours per day: (-?\\d+(?:\\.\\d+)?)$/m))) < 0.01"
+    ],
+    [
+     "upcase is used",
+     "/\\.upcase\\b/.test(src)"
+    ]
+   ],
+   "hint": "puts \"Name: #{student_name.upcase}\"\nputs \"Initial: #{student_name[0]}\"\nputs \"Hours per week: #{hours_per_day * 7}\""
+  },
+  {
+   "after": "Conditions and Loops",
+   "t": "Progress and study days",
+   "goal": "Create done and total (numbers of finished and all tasks, done is not bigger than total) and print \"Done: <done> of <total>\". Then print \"Status: All done\" when done equals total, \"Status: Almost\" when done is at least half of total, else \"Status: Keep going\". Finally use an iterator (times, upto or each) to print \"Day 1: study\" … \"Day 5: study\".",
+   "checks": [
+    [
+     "\"Done: <done> of <total>\" with done not bigger than total",
+     "(m => m && Number(m[1]) <= Number(m[2]))(out.match(/^Done: (\\d+) of (\\d+)$/m))"
+    ],
+    [
+     "The right status",
+     "(m => m && out.split('\\n').includes('Status: ' + (m[1] === m[2] ? 'All done' : Number(m[1]) * 2 >= Number(m[2]) ? 'Almost' : 'Keep going')))(out.match(/^Done: (\\d+) of (\\d+)$/m))"
+    ],
+    [
+     "if / elsif / else (or case) is used",
+     "(/\\bif\\b/.test(src) && /\\belsif\\b/.test(src)) || /\\bcase\\b/.test(src)"
+    ],
+    [
+     "\"Day 1: study\" … \"Day 5: study\" made with an iterator",
+     "out.split('\\n').filter(l => /^Day \\d+: study$/.test(l)).join(',') === [1,2,3,4,5].map(d => 'Day ' + d + ': study').join(',') && /\\.(times|upto|each)\\b/.test(src)"
+    ]
+   ],
+   "hint": "done = 3\ntotal = 5\nputs \"Done: #{done} of #{total}\"\nif done == total\n  puts \"Status: All done\"\nelsif done * 2 >= total\n  puts \"Status: Almost\"\nelse\n  puts \"Status: Keep going\"\nend\n1.upto(5) { |d| puts \"Day #{d}: study\" }"
+  },
+  {
+   "after": "Arrays and Hashes",
+   "t": "A hash of tasks",
+   "goal": "Make a hash tasks with at least 3 subjects and their minutes (subject => minutes). Print \"Tasks:\", then one line \"- <subject>: <minutes> min\" per task, \"Total time: <sum> min\" and \"Longest: <subject with the most minutes>\" (use sum and max_by).",
+   "checks": [
+    [
+     "A hash tasks",
+     "/\\btasks\\s*=\\s*\\{[\\s\\S]*(=>|\\w:)/.test(src)"
+    ],
+    [
+     "\"Tasks:\" and at least 3 lines \"- <subject>: <minutes> min\"",
+     "out.split('\\n').includes('Tasks:') && Object.keys(Object.fromEntries((out.match(/^- .+: \\d+ min$/gm) || []).map(l => { const m = l.match(/^- (.+): (\\d+) min$/); return [m[1], Number(m[2])]; }))).length >= 3"
+    ],
+    [
+     "\"Total time: <sum> min\" is right",
+     "/^Total time: \\d+ min$/m.test(out) && (m => m ? Number(m[1]) : NaN)(out.match(/^Total time: (-?\\d+(?:\\.\\d+)?) min$/m)) === Object.values(Object.fromEntries((out.match(/^- .+: \\d+ min$/gm) || []).map(l => { const m = l.match(/^- (.+): (\\d+) min$/); return [m[1], Number(m[2])]; }))).reduce((a, b) => a + b, 0)"
+    ],
+    [
+     "\"Longest: <subject>\" is right (max_by)",
+     "/max_by/.test(src) && (t => out.split('\\n').includes('Longest: ' + Object.keys(t).reduce((a, b) => t[b] > t[a] ? b : a)))(Object.fromEntries((out.match(/^- .+: \\d+ min$/gm) || []).map(l => { const m = l.match(/^- (.+): (\\d+) min$/); return [m[1], Number(m[2])]; })))"
+    ]
+   ],
+   "hint": "tasks = { \"Maths\" => 40, \"ICT\" => 25, \"English\" => 30 }\nputs \"Tasks:\"\ntasks.each { |subject, minutes| puts \"- #{subject}: #{minutes} min\" }\nputs \"Total time: #{tasks.values.sum} min\"\nputs \"Longest: #{tasks.max_by { |s, m| m }[0]}\""
+  },
+  {
+   "after": "Methods and Blocks",
+   "t": "Methods and blocks",
+   "goal": "Write def total_minutes(tasks) and print \"Total (method): <result>\". Write def plan(subject, minutes: 30) that returns \"<subject> for <minutes> min\" and print \"Plan: \" + plan(\"Maths\"). Write def each_task(tasks) that calls yield for every subject, and use it with a block to print \"Task: <subject>\" for every task.",
+   "checks": [
+    [
+     "def total_minutes(tasks) and \"Total (method): <total>\"",
+     "/def\\s+total_minutes\\b/.test(src) && (m => m && Number(m[1]) === (m => m ? Number(m[1]) : NaN)(out.match(/^Total time: (-?\\d+(?:\\.\\d+)?) min$/m)))(out.match(/^Total \\(method\\): (\\d+)/m))"
+    ],
+    [
+     "def plan(subject, minutes: 30) and \"Plan: Maths for 30 min\"",
+     "/def\\s+plan\\s*\\(\\s*\\w+\\s*,\\s*minutes:\\s*30\\s*\\)/.test(src) && out.split('\\n').includes('Plan: Maths for 30 min')"
+    ],
+    [
+     "def each_task uses yield",
+     "/def\\s+each_task[\\s\\S]*\\byield\\b/.test(src)"
+    ],
+    [
+     "A line \"Task: <subject>\" for every task",
+     "(t => Object.keys(t).length >= 3 && Object.keys(t).every(s => out.split('\\n').includes('Task: ' + s)))(Object.fromEntries((out.match(/^- .+: \\d+ min$/gm) || []).map(l => { const m = l.match(/^- (.+): (\\d+) min$/); return [m[1], Number(m[2])]; })))"
+    ]
+   ],
+   "hint": "def total_minutes(tasks)\n  tasks.values.sum\nend\n\ndef plan(subject, minutes: 30)\n  \"#{subject} for #{minutes} min\"\nend\n\ndef each_task(tasks)\n  tasks.each_key { |subject| yield subject }\nend\n\nputs \"Total (method): #{total_minutes(tasks)}\"\nputs \"Plan: \" + plan(\"Maths\")\neach_task(tasks) { |s| puts \"Task: #{s}\" }"
+  },
+  {
+   "after": "Classes and Objects",
+   "t": "Homework as objects",
+   "goal": "Write a class Homework with attr_reader :subject, :minutes, an initialize method and a to_s method that returns \"<subject> (<minutes> min)\". Make an array of Homework objects from your tasks hash. Print \"Homework list:\", then puts every object (one per line), then \"Shortest: <subject>\" (use min_by).",
+   "checks": [
+    [
+     "A class Homework with attr_reader :subject, :minutes",
+     "/class\\s+Homework\\b/.test(src) && /attr_(reader|accessor)\\s+:subject\\s*,\\s*:minutes/.test(src)"
+    ],
+    [
+     "initialize and to_s methods",
+     "/def\\s+initialize\\s*\\(/.test(src) && /def\\s+to_s\\b/.test(src)"
+    ],
+    [
+     "\"Homework list:\" and at least 3 lines \"<subject> (<minutes> min)\"",
+     "(i => i >= 0 && out.split('\\n').slice(i + 1, i + 4).every(x => /^.+ \\(\\d+ min\\)$/.test(x)))(out.split('\\n').indexOf('Homework list:')) && /Homework\\.new\\s*\\(/.test(src)"
+    ],
+    [
+     "\"Shortest: <subject>\" is right (min_by)",
+     "/min_by/.test(src) && (t => out.split('\\n').includes('Shortest: ' + Object.keys(t).reduce((a, b) => t[b] < t[a] ? b : a)))(Object.fromEntries((out.match(/^- .+: \\d+ min$/gm) || []).map(l => { const m = l.match(/^- (.+): (\\d+) min$/); return [m[1], Number(m[2])]; })))"
+    ]
+   ],
+   "hint": "class Homework\n  attr_reader :subject, :minutes\n\n  def initialize(subject, minutes)\n    @subject = subject\n    @minutes = minutes\n  end\n\n  def to_s\n    \"#{@subject} (#{@minutes} min)\"\n  end\nend\n\nlist = tasks.map { |s, m| Homework.new(s, m) }\nputs \"Homework list:\"\nlist.each { |hw| puts hw }\nputs \"Shortest: #{list.min_by(&:minutes).subject}\""
+  },
+  {
+   "after": "Advanced Ruby",
+   "t": "JSON and errors",
+   "goal": "Require \"json\" and print \"JSON: \" + tasks.to_json. Print \"Long tasks: <number of tasks with 30 minutes or more>\" (use count or select). Finally try Integer(\"ten\") inside begin, rescue the ArgumentError and print \"Error: <message>\".",
+   "checks": [
+    [
+     "require \"json\" and \"JSON: …\" is real JSON",
+     "/require\\s+['\\\"]json['\\\"]/.test(src) && (m => { try { return m && typeof JSON.parse(m[1]) === 'object'; } catch (e) { return false; } })(out.match(/^JSON: (.+)$/m))"
+    ],
+    [
+     "\"Long tasks: <tasks with 30 minutes or more>\" is right",
+     "/^Long tasks: \\d+$/m.test(out) && (m => m ? Number(m[1]) : NaN)(out.match(/^Long tasks: (-?\\d+(?:\\.\\d+)?)$/m)) === Object.values(Object.fromEntries((out.match(/^- .+: \\d+ min$/gm) || []).map(l => { const m = l.match(/^- (.+): (\\d+) min$/); return [m[1], Number(m[2])]; }))).filter(m => m >= 30).length"
+    ],
+    [
+     "begin / rescue prints \"Error: <message>\"",
+     "/\\bbegin\\b/.test(src) && /\\brescue\\b/.test(src) && /^Error: \\S/m.test(out)"
+    ]
+   ],
+   "hint": "require \"json\"\nputs \"JSON: \" + tasks.to_json\nputs \"Long tasks: #{tasks.count { |s, m| m >= 30 }}\"\nbegin\n  Integer(\"ten\")\nrescue ArgumentError => e\n  puts \"Error: #{e.message}\"\nend"
+  }
+ ]
+};
