@@ -43,8 +43,10 @@ function inline(text) {
 function rich(text, lang) {
   return String(text).split('```').map((chunk, k) => {
     if (k % 2) {
+      const fence = (chunk.match(/^([a-z]*)\n/) || [])[1];
       const code = chunk.replace(/^[a-z]*\n/, '').replace(/\n$/, '');
-      return `<pre class="hl-code inline-code"><code>${lang ? ECO.highlight(code, lang) : esc(code)}</code></pre>`;
+      const use = ({ html: 'html', css: 'css', js: 'js', javascript: 'js', python: 'python', py: 'python', sql: 'sql', cpp: 'cpp' })[fence] || lang;
+      return `<pre class="hl-code inline-code"><code>${use ? ECO.highlight(code, use) : esc(code)}</code></pre>`;
     }
     const html = [];
     let group = null;
