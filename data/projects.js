@@ -429,3 +429,93 @@ ECO.projects.python = {
     }
   ]
 };
+
+ECO.projects.sql = {
+  title: 'My School Library',
+  intro: 'You will build the database of a school library. First you ask questions about the readers (the Students table). Then you design your own tables for books and loans, fill them with data, connect everything with joins – and finish with views, subqueries and rankings. Important: do not change the Students, Courses and Enrollments tables – build your own tables next to them.',
+  mode: 'sql',
+  starter: '-- My School Library\n-- Step 1: write your queries below\n\n',
+  steps: [
+    {
+      after: 'SQL Basics',
+      t: 'Meet the readers',
+      goal: 'The readers of our library are the students. Write two queries: (1) the name and city of every student, sorted by name from A to Z; (2) every city only once.',
+      checks: [
+        ['A query shows name and city of all students, sorted by name (A to Z)', "has('SELECT name, city FROM Students ORDER BY name', true)"],
+        ['A query shows every city only once', "has('SELECT DISTINCT city FROM Students')"],
+        ['Your own comment that explains a query (a line starting with --, besides the first two lines)', "src.split('\\n').filter(l => l.trim().startsWith('--') && !/My School Library|Step 1/.test(l)).length >= 1"]
+      ],
+      hint: '-- All readers from A to Z\nSELECT name, city FROM Students ORDER BY name;\n\n-- Cities of our readers\nSELECT DISTINCT city FROM Students;'
+    },
+    {
+      after: 'Filtering and Functions',
+      t: 'Find the right readers',
+      goal: 'The library gives prizes. Write three queries: (1) only the names of students from Dushanbe or Khujand with a score of 85 or more; (2) the names in CAPITAL letters of students whose name ends with "a"; (3) name and a level for every student: "gold" for a score of 90 or more, "silver" for 70 or more, otherwise "bronze".',
+      checks: [
+        ['Names of students from Dushanbe or Khujand with score >= 85', "has(\"SELECT name FROM Students WHERE city IN ('Dushanbe', 'Khujand') AND score >= 85\")"],
+        ['Names that end with \"a\", in CAPITAL letters', "has(\"SELECT UPPER(name) FROM Students WHERE name LIKE '%a'\") && /UPPER\\s*\\(/i.test(src)"],
+        ['Every student with the level gold / silver / bronze (use CASE)', "has(\"SELECT name, CASE WHEN score >= 90 THEN 'gold' WHEN score >= 70 THEN 'silver' ELSE 'bronze' END FROM Students\") && /CASE/i.test(src)"]
+      ],
+      hint: "SELECT name FROM Students\nWHERE city IN ('Dushanbe', 'Khujand') AND score >= 85;\n\nSELECT UPPER(name) FROM Students WHERE name LIKE '%a';\n\nSELECT name,\n  CASE WHEN score >= 90 THEN 'gold'\n       WHEN score >= 70 THEN 'silver'\n       ELSE 'bronze' END AS level\nFROM Students;"
+    },
+    {
+      after: 'Grouping Data',
+      t: 'Library statistics',
+      goal: 'Write three statistics queries: (1) each city with the number of students; (2) only the cities (just the city column) where the average score is above 80; (3) the highest and the lowest score in one row.',
+      checks: [
+        ['Each city with its number of students (GROUP BY)', "has('SELECT city, COUNT(*) FROM Students GROUP BY city')"],
+        ['Only the cities with an average score above 80 (HAVING)', "has('SELECT city FROM Students GROUP BY city HAVING AVG(score) > 80') && /HAVING/i.test(src)"],
+        ['The highest and lowest score in one row', "has('SELECT MAX(score), MIN(score) FROM Students')"]
+      ],
+      hint: 'SELECT city, COUNT(*) AS readers FROM Students GROUP BY city;\n\nSELECT city FROM Students\nGROUP BY city\nHAVING AVG(score) > 80;\n\nSELECT MAX(score) AS best, MIN(score) AS lowest FROM Students;'
+    },
+    {
+      after: 'Tables and Design',
+      t: 'Design the tables',
+      goal: 'Create two new tables. Books: id (INTEGER PRIMARY KEY), title (TEXT, NOT NULL), author (TEXT), year (INTEGER), copies (INTEGER, DEFAULT 1). Loans: id (INTEGER PRIMARY KEY), book_id (a foreign key to Books), student_id (a foreign key to Students), loan_date (TEXT or DATE). Keep these names exactly – later steps use them.',
+      checks: [
+        ['Table Books with the columns id, title, author, year, copies', "['id','title','author','year','copies'].every(c => q(\"SELECT name FROM pragma_table_info('Books')\").some(r => r.name.toLowerCase() === c))"],
+        ['Books.id is the primary key and title is NOT NULL', "q(\"SELECT name, pk, \\\"notnull\\\" AS nn FROM pragma_table_info('Books')\").some(r => r.name.toLowerCase() === 'id' && r.pk === 1) && q(\"SELECT name, \\\"notnull\\\" AS nn FROM pragma_table_info('Books')\").some(r => r.name.toLowerCase() === 'title' && r.nn === 1)"],
+        ['Books.copies has DEFAULT 1', "q(\"SELECT name, dflt_value FROM pragma_table_info('Books')\").some(r => r.name.toLowerCase() === 'copies' && String(r.dflt_value) === '1')"],
+        ['Table Loans with the columns id, book_id, student_id, loan_date', "['id','book_id','student_id','loan_date'].every(c => q(\"SELECT name FROM pragma_table_info('Loans')\").some(r => r.name.toLowerCase() === c))"],
+        ['Loans has foreign keys to Books and to Students (REFERENCES)', "(t => t.includes('books') && t.includes('students'))(q(\"SELECT \\\"table\\\" AS t FROM pragma_foreign_key_list('Loans')\").map(r => r.t.toLowerCase()))"]
+      ],
+      hint: 'CREATE TABLE Books (\n  id INTEGER PRIMARY KEY,\n  title TEXT NOT NULL,\n  author TEXT,\n  year INTEGER,\n  copies INTEGER DEFAULT 1\n);\n\nCREATE TABLE Loans (\n  id INTEGER PRIMARY KEY,\n  book_id INTEGER REFERENCES Books(id),\n  student_id INTEGER REFERENCES Students(id),\n  loan_date TEXT\n);'
+    },
+    {
+      after: 'Changing Data',
+      t: 'Fill the library',
+      goal: 'Put data into your tables: at least 5 books and at least 4 loans (use real student ids 1–8 and book ids that exist). Then the library buys more copies: UPDATE the copies of one book. A book came back: DELETE one loan with WHERE.',
+      checks: [
+        ['At least 5 books in the Books table', "(q('SELECT COUNT(*) AS n FROM Books')[0] || {}).n >= 5"],
+        ['At least 3 loans are left after DELETE', "(q('SELECT COUNT(*) AS n FROM Loans')[0] || {}).n >= 3"],
+        ['Every loan uses a book and a student that exist', "(q('SELECT COUNT(*) AS n FROM Loans')[0] || {}).n > 0 && q('SELECT COUNT(*) AS n FROM Loans WHERE book_id NOT IN (SELECT id FROM Books) OR student_id NOT IN (SELECT id FROM Students)')[0].n === 0"],
+        ['UPDATE changes the copies of a book', "/UPDATE\\s+Books\\s+SET\\s+copies/i.test(src) && (q('SELECT MAX(copies) AS m FROM Books')[0] || {}).m > 1"],
+        ['DELETE removes a loan with WHERE', "/DELETE\\s+FROM\\s+Loans\\s+WHERE/i.test(src)"]
+      ],
+      hint: "INSERT INTO Books (title, author, year) VALUES\n  ('Shahnameh', 'Ferdowsi', 1010),\n  ('Gulistan', 'Saadi', 1258),\n  ('The Little Prince', 'Saint-Exupery', 1943),\n  ('Harry Potter', 'J. K. Rowling', 1997),\n  ('Python for Kids', 'Jason Briggs', 2012);\n\nINSERT INTO Loans (book_id, student_id, loan_date) VALUES\n  (1, 1, '2026-09-01'), (2, 2, '2026-09-03'), (2, 4, '2026-09-05'),\n  (4, 8, '2026-09-07'), (5, 2, '2026-09-10');\n\nUPDATE Books SET copies = copies + 2 WHERE id = 2;\n\nDELETE FROM Loans WHERE id = 5;"
+    },
+    {
+      after: 'Joins',
+      t: 'Who has which book?',
+      goal: 'Connect the tables with joins: (1) every loan as the student name and the book title (just these two columns); (2) the names of students who have no loan at all (use LEFT JOIN).',
+      checks: [
+        ['Each loan with the student name and the book title', "has('SELECT s.name, b.title FROM Loans l JOIN Students s ON s.id = l.student_id JOIN Books b ON b.id = l.book_id') && /JOIN/i.test(src)"],
+        ['Names of students without a loan (LEFT JOIN)', "has('SELECT s.name FROM Students s LEFT JOIN Loans l ON l.student_id = s.id WHERE l.id IS NULL') && /LEFT\\s+JOIN/i.test(src)"]
+      ],
+      hint: 'SELECT s.name, b.title\nFROM Loans AS l\nJOIN Students AS s ON s.id = l.student_id\nJOIN Books AS b ON b.id = l.book_id;\n\nSELECT s.name\nFROM Students AS s\nLEFT JOIN Loans AS l ON l.student_id = s.id\nWHERE l.id IS NULL;'
+    },
+    {
+      after: 'Advanced SQL',
+      t: 'Smart reports',
+      goal: 'Finish your library: (1) create a VIEW named LoanList that shows every loan with the student name and the book title; (2) with a subquery, show the titles of books that were never borrowed; (3) show every book title with the number of times it was borrowed (0 too) and its place – use a window function like RANK() OVER (...).',
+      checks: [
+        ['A view LoanList with one row for every loan', "q(\"SELECT name FROM sqlite_master WHERE type = 'view' AND lower(name) = 'loanlist'\").length === 1 && q('SELECT COUNT(*) AS n FROM LoanList')[0].n === q('SELECT COUNT(*) AS n FROM Loans')[0].n"],
+        ['Titles of books that were never borrowed (subquery)', "has('SELECT title FROM Books WHERE id NOT IN (SELECT book_id FROM Loans)') && /\\(\\s*SELECT/i.test(src)"],
+        ['Every book with its number of loans (0 too)', "has('SELECT b.title, COUNT(l.id) FROM Books b LEFT JOIN Loans l ON l.book_id = b.id GROUP BY b.id') || has('SELECT b.title, COUNT(l.id), RANK() OVER (ORDER BY COUNT(l.id) DESC) FROM Books b LEFT JOIN Loans l ON l.book_id = b.id GROUP BY b.id')"],
+        ['A window function with OVER (...) gives the place', "/(RANK|ROW_NUMBER|DENSE_RANK)\\s*\\(\\s*\\)\\s*OVER\\s*\\(/i.test(src) && sets.length > 0"]
+      ],
+      hint: "CREATE VIEW LoanList AS\nSELECT l.id, s.name, b.title, l.loan_date\nFROM Loans AS l\nJOIN Students AS s ON s.id = l.student_id\nJOIN Books AS b ON b.id = l.book_id;\n\nSELECT * FROM LoanList;\n\nSELECT title FROM Books\nWHERE id NOT IN (SELECT book_id FROM Loans);\n\nSELECT b.title, COUNT(l.id) AS loans,\n  RANK() OVER (ORDER BY COUNT(l.id) DESC) AS place\nFROM Books AS b\nLEFT JOIN Loans AS l ON l.book_id = b.id\nGROUP BY b.id;"
+    }
+  ]
+};
