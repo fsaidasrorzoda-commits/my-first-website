@@ -610,7 +610,7 @@ async function checkProjectStep() {
   st.code = editor.value;
   saveProjects();
   const all = last ? p.steps.flatMap((s, n) => s.checks.map(c => ({ n, c }))) : step.checks.map(c => ({ n: k, c }));
-  const results = await RUN.checkWeb(p.mode, editor.value, all.map(x => x.c[1]), readJSON('ecocode-sandbox'), runMessages());
+  const results = await RUN.checkWeb(p.mode, editor.value, all.map(x => x.c[1]), {}, runMessages());
   button.disabled = false;
   button.textContent = '✔ ' + t('checkProject');
   const mine = all.map((x, i) => ({ ...x, ok: results[i] })).filter(x => x.n === k);
