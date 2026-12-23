@@ -599,6 +599,97 @@ function showNextStep() {
   }
 }
 
+/* ---------- project checks for every kind of language ---------- */
+async function checkProjectCode(mode, code, checks, stdin) {
+  const kind = MODES[mode] ? MODES[mode].kind : 'web';
+  try {
+    if (kind === 'python') return await checkPythonCode(code, checks);
+    if (kind === 'sql') return await checkSqlCode(code, checks);
+    if (kind === 'remote' || kind === 'kotlin' || kind === 'goplay') return await checkRemoteCode(mode, kind, code, checks, stdin);
+  } catch { return checks.map(() => false); }
+  return RUN.checkWeb(mode, code, checks, {}, runMessages());
+}
+
+const PY_CHECK_HELPERS = `
+def _raises(f, kind=Exception):
+    try:
+        f()
+    except kind:
+        return True
+    except Exception:
+        return False
+    return False
+
+def _try(f, default=None):
+    try:
+        return f()
+    except Exception:
+        return default
+`;
+
+async function checkPythonCode(code, checks) {
+  const py = await getPyodide();
+  const lines = [];
+  py.setStdout({ batched: s => lines.push(s) });
+  py.setStderr({ batched: s => lines.push(s) });
+  try { if (/^\s*(import|from)\s/m.test(code)) await py.loadPackagesFromImports(code); } catch { /* ImportError is shown by the checks */ }
+  const scope = py.globals.get('dict')();
+  await py.runPythonAsync('import builtins as _eco_b\n_eco_old_input = _eco_b.input\n_eco_b.input = lambda *a, **k: ""', { globals: scope });
+  try { await py.runPythonAsync(code, { globals: scope }); } catch (e) { lines.push(String(e.message || e)); }
+  try { await py.runPythonAsync('_eco_b.input = _eco_old_input', { globals: scope }); } catch { /* ignore */ }
+  try { await py.runPythonAsync(PY_CHECK_HELPERS, { globals: scope }); } catch { /* ignore */ }
+  scope.set('out', lines.join('\n'));
+  scope.set('src', code);
+  const results = [];
+  for (const c of checks) {
+    let ok = false;
+    try { ok = py.runPython(`bool(${c})`, { globals: scope }) === true; } catch { ok = false; }
+    results.push(ok);
+  }
+  try { py.runPython('import matplotlib.pyplot as _eco_plt\n_eco_plt.close("all")', { globals: scope }); } catch { /* matplotlib not used */ }
+  scope.destroy();
+  return results;
+}
+
+async function checkSqlCode(code, checks) {
+  const SQL = await getSql();
+  const db = new SQL.Database();
+  db.exec(SQL_SEED);
+  let last = [], ok = true;
+  try {
+    const res = db.exec(code);
+    if (res.length) { const r = res[res.length - 1]; last = r.values.map(v => Object.fromEntries(r.columns.map((c, i) => [c, v[i]]))); }
+  } catch { ok = false; }
+  const q = sql => {
+    try {
+      const res = db.exec(sql);
+      if (!res.length) return [];
+      const r = res[res.length - 1];
+      return r.values.map(v => Object.fromEntries(r.columns.map((c, i) => [c, v[i]])));
+    } catch { return []; }
+  };
+  const results = checks.map(c => {
+    try { return Boolean(new Function('q', 'src', 'last', 'ok', 'return (' + c + ');')(q, code, last, ok)); } catch { return false; }
+  });
+  db.close();
+  return results;
+}
+
+async function checkRemoteCode(mode, kind, code, checks, stdin) {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 90000);
+  const runner = kind === 'kotlin' ? RUN.runKotlin : kind === 'goplay' ? RUN.runGo : (c, s, sig) => RUN.runRemote(mode, c, s, sig);
+  let result;
+  try { result = await runner(code, stdin, controller.signal); } finally { clearTimeout(timeout); }
+  const parts = result.parts || [];
+  const out = parts.filter(p => p.cls !== 'err' && p.cls !== 'note' && p.cls !== 'muted').map(p => p.text).join('\n');
+  const errors = parts.filter(p => p.cls === 'err').map(p => p.text).join('\n');
+  const ok = !errors && (!result.status || result.status === '0');
+  return checks.map(c => {
+    try { return Boolean(new Function('out', 'src', 'ok', 'errors', 'return (' + c + ');')(out, code, ok, errors)); } catch { return false; }
+  });
+}
+
 async function checkProjectStep() {
   const id = tryit.project, k = tryit.step, p = PROJECTS[id];
   const st = projectStore(id);
@@ -610,7 +701,7 @@ async function checkProjectStep() {
   st.code = editor.value;
   saveProjects();
   const all = last ? p.steps.flatMap((s, n) => s.checks.map(c => ({ n, c }))) : step.checks.map(c => ({ n: k, c }));
-  const results = await RUN.checkWeb(p.mode, editor.value, all.map(x => x.c[1]), {}, runMessages());
+  const results = await checkProjectCode(p.mode, editor.value, all.map(x => x.c[1]), step.stdin || '');
   button.disabled = false;
   button.textContent = '✔ ' + t('checkProject');
   const mine = all.map((x, i) => ({ ...x, ok: results[i] })).filter(x => x.n === k);
