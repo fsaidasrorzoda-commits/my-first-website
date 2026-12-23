@@ -198,3 +198,109 @@ ECO.projects.css = {
     }
   ]
 };
+
+ECO.projects.javascript = {
+  title: 'My To-Do App',
+  intro: 'You will build a real to-do app with JavaScript. It starts with a few variables and grows every chapter: messages, decisions, functions, a task list, buttons and saving. At the end it remembers your tasks even after you close the browser.',
+  mode: 'web',
+  starter: '<!DOCTYPE html>\n<html>\n<head>\n  <meta charset="utf-8">\n  <title>My To-Do App</title>\n</head>\n<body>\n  <h1 id="title"></h1>\n  <p id="info"></p>\n\n  <!-- Step 1: write your JavaScript inside the script element -->\n  <script>\n\n  </script>\n</body>\n</html>',
+  steps: [
+    {
+      after: 'JavaScript Basics',
+      t: 'Start your app',
+      goal: 'Create the first variables of your app and show the app name on the page. Keep all variable names exactly as written – later steps use them.',
+      checks: [
+        ['A const appName with the name of your app (text)', "/\\bconst\\s+appName\\b/.test(src) && typeof appName === 'string' && appName.trim().length > 1"],
+        ['A let taskCount with a number (how many tasks)', "/\\blet\\s+taskCount\\b/.test(src) && typeof taskCount === 'number'"],
+        ['console.log() shows the app name', "logs.some(l => l.includes(appName))"],
+        ['JavaScript writes appName into <h1 id=\"title\">', "/(getElementById\\(\\s*['\"`]title['\"`]|querySelector\\(\\s*['\"`]#title['\"`])/.test(src) && text('#title') === appName.trim()"],
+        ['A JavaScript comment (// or /* */) that explains your code', "/(^|[^:])\\/\\/|\\/\\*/.test(src.replace(/<!--[\\s\\S]*?-->/g, ''))"]
+      ],
+      hint: '// The name and the number of tasks\nconst appName = "Madina\'s Tasks";\nlet taskCount = 3;\n\nconsole.log(appName);\ndocument.getElementById("title").textContent = appName;'
+    },
+    {
+      after: 'Strings and Numbers',
+      t: 'Messages and numbers',
+      goal: 'Count the finished tasks, calculate the percent and show a nice message in <p id="info"> with a template literal.',
+      checks: [
+        ['A let doneCount with a number (finished tasks)', "/\\blet\\s+doneCount\\b/.test(src) && typeof doneCount === 'number'"],
+        ['A template literal with ${...} is used', "/`[^`]*\\$\\{[^`]*`/.test(src)"],
+        ['#info shows the number of tasks', "text('#info').includes(String(taskCount))"],
+        ['#info shows the percent done, like 33%', "/\\d+\\s*%/.test(text('#info'))"],
+        ['Math.round() makes the percent a whole number', "/Math\\.round\\(/.test(src)"],
+        ['The app name is logged in CAPITAL letters with toUpperCase()', "/\\.toUpperCase\\(\\s*\\)/.test(src) && logs.some(l => l.includes(appName.toUpperCase()))"]
+      ],
+      hint: 'let doneCount = 1;\nconst percent = Math.round(doneCount / taskCount * 100);\n\ndocument.getElementById("info").textContent =\n  `${doneCount} of ${taskCount} tasks done (${percent}%)`;\nconsole.log(appName.toUpperCase());'
+    },
+    {
+      after: 'Conditions and Loops',
+      t: 'Make decisions',
+      goal: 'Add <p id="message"> and choose a message with if...else (for example "All done!" or "Keep going!"). Use a for loop to log every task: "Task 1", "Task 2" and so on.',
+      checks: [
+        ['A <p id="message"> with a message in it', "text('#message').length > 0"],
+        ['if ... else chooses the message', "/\\bif\\s*\\(/.test(src) && /\\belse\\b/.test(src)"],
+        ['Strict comparison === is used', "/===/.test(src)"],
+        ['A for loop', "/\\bfor\\s*\\(/.test(src)"],
+        ['The loop logs "Task 1", "Task 2" … for every task', "taskCount >= 1 && Array.from({ length: taskCount }, (_, i) => 'Task ' + (i + 1)).every(s => logs.some(l => l.includes(s)))"]
+      ],
+      hint: 'let message;\nif (doneCount === taskCount) {\n  message = "🎉 All done!";\n} else if (doneCount === 0) {\n  message = "Let\'s start!";\n} else {\n  message = "💪 Keep going!";\n}\ndocument.getElementById("message").textContent = message;\n\nfor (let i = 1; i <= taskCount; i++) {\n  console.log("Task " + i);\n}'
+    },
+    {
+      after: 'Functions',
+      t: 'Functions do the work',
+      goal: 'Move the calculations into functions. getPercent(done, total) returns the percent (and 0 when total is 0). showInfo() writes the text into #info.',
+      checks: [
+        ['getPercent(1, 4) returns 25', "typeof getPercent === 'function' && getPercent(1, 4) === 25"],
+        ['getPercent(2, 3) returns 67 (rounded)', "getPercent(2, 3) === 67"],
+        ['getPercent(0, 0) returns 0 – no NaN!', "getPercent(0, 0) === 0"],
+        ['A function showInfo() that writes the tasks and the percent into #info', "typeof showInfo === 'function' && (showInfo(), text('#info').includes(String(taskCount)) && /\\d+\\s*%/.test(text('#info')))"],
+        ['At least one arrow function =>', "/=>/.test(src)"]
+      ],
+      hint: 'function getPercent(done, total) {\n  if (total === 0) return 0;\n  return Math.round(done / total * 100);\n}\n\nconst showInfo = () => {\n  const percent = getPercent(doneCount, taskCount);\n  document.getElementById("info").textContent =\n    `${doneCount} of ${taskCount} tasks done (${percent}%)`;\n};\nshowInfo();'
+    },
+    {
+      after: 'Arrays and Objects',
+      t: 'A real list of tasks',
+      goal: 'Store your tasks in an array of objects like { title: "Read a book", done: false } (start with 3). Now taskCount and doneCount come from the array.',
+      checks: [
+        ['An array tasks of objects with title (text) and done (true/false)', "Array.isArray(tasks) && tasks.length >= 1 && tasks.every(t => t && typeof t.title === 'string' && typeof t.done === 'boolean')"],
+        ['A function countDone(list) that uses filter()', "typeof countDone === 'function' && /\\.filter\\(/.test(src) && countDone([{ title: 'a', done: true }, { title: 'b', done: false }, { title: 'c', done: true }]) === 2"],
+        ['taskCount is the length of tasks', "taskCount === tasks.length"],
+        ['doneCount is countDone(tasks)', "doneCount === countDone(tasks)"],
+        ['Every task title is logged with forEach() or map()', "/\\.(forEach|map)\\(/.test(src) && tasks.every(t => logs.some(l => l.includes(t.title)))"]
+      ],
+      hint: 'let tasks = [\n  { title: "Read a book", done: true },\n  { title: "Do homework", done: false },\n  { title: "Help at home", done: false }\n];\n\nconst countDone = (list) => list.filter(t => t.done).length;\n\n// put the tasks ABOVE your old taskCount line, then CHANGE your old lines to:\nlet taskCount = tasks.length;\nlet doneCount = countDone(tasks);\n\ntasks.forEach((task, i) => {\n  console.log(`Task ${i + 1}: ${task.title}`);\n});'
+    },
+    {
+      after: 'The DOM',
+      t: 'Tasks on the page',
+      goal: 'Show the tasks in <ul id="list">, add new tasks with <input id="taskInput"> and <button id="addBtn">, and switch a task done / not done by clicking it. Write a render() function that draws the list from the array.',
+      checks: [
+        ['<ul id="list"> has one <li> for every task', "count('#list li') === tasks.length && tasks.length > 0"],
+        ['Done tasks have the class "done"', "count('#list li.done') === countDone(tasks)"],
+        ['CSS crosses out .done tasks (line-through)', "/\\.done[^{]*\\{[^}]*line-through/.test(styles)"],
+        ['An <input id="taskInput"> and a <button id="addBtn">', "!!$('#taskInput') && !!$('#addBtn')"],
+        ['Clicking #addBtn adds the text as a new task', "(() => { const n = tasks.length; $('#taskInput').value = 'Check test'; click('#addBtn'); return tasks.length === n + 1 && tasks.some(t => t.title === 'Check test') && count('#list li') === n + 1 && text('#list').includes('Check test'); })()"],
+        ['After adding, taskCount and #info show the new number', "taskCount === tasks.length && text('#info').includes(String(tasks.length))"],
+        ['An empty text is not added', "(() => { const n = tasks.length; $('#taskInput').value = '   '; click('#addBtn'); return tasks.length === n; })()"],
+        ['Clicking a task switches it done / not done', "(() => { const before = countDone(tasks); click('#list li'); return Math.abs(countDone(tasks) - before) === 1 && count('#list li.done') === countDone(tasks); })()"],
+        ['addEventListener() is used', "/addEventListener\\(/.test(src)"]
+      ],
+      hint: '<style>\n  .done { text-decoration: line-through; color: gray; }\n</style>\n<input id="taskInput" placeholder="New task">\n<button id="addBtn">Add</button>\n<ul id="list"></ul>\n\n<script>\nfunction render() {\n  const list = document.getElementById("list");\n  list.innerHTML = "";\n  tasks.forEach(task => {\n    const li = document.createElement("li");\n    li.textContent = task.title;\n    if (task.done) li.classList.add("done");\n    li.addEventListener("click", () => {\n      task.done = !task.done;\n      update();\n    });\n    list.append(li);\n  });\n}\n\nfunction update() {\n  taskCount = tasks.length;\n  doneCount = countDone(tasks);\n  showInfo();\n  render();\n}\n\ndocument.getElementById("addBtn").addEventListener("click", () => {\n  const input = document.getElementById("taskInput");\n  const title = input.value.trim();\n  if (title === "") return;\n  tasks.push({ title: title, done: false });\n  input.value = "";\n  update();\n});\n</script>'
+    },
+    {
+      after: 'Advanced JavaScript',
+      t: 'Save and finish',
+      goal: 'Make your app remember the tasks: save them in localStorage under the key "tasks" after every change and load them when the app starts (use try...catch). Add a delete button to every task and show today\'s date in <p id="date">.',
+      checks: [
+        ['Tasks are saved in localStorage under the key "tasks"', "(() => { $('#taskInput').value = 'Saved task'; click('#addBtn'); const s = localStorage.getItem('tasks'); return !!s && JSON.parse(s).some(t => t.title === 'Saved task'); })()"],
+        ['Saved tasks are loaded at the start with getItem and JSON.parse', "/localStorage\\.getItem\\(\\s*['\"`]tasks['\"`]\\s*\\)/.test(src) && /JSON\\.parse\\(/.test(src)"],
+        ['JSON.parse is inside try ... catch', "/try\\s*\\{[^]*?JSON\\.parse[^]*?\\}\\s*catch/.test(src)"],
+        ['Every task has a delete <button>', "tasks.length > 0 && $$('#list li').every(li => !!li.querySelector('button'))"],
+        ['The delete button removes the task (and saves)', "(() => { const n = tasks.length; const b = $('#list li button'); if (!b) return false; b.click(); const saved = JSON.parse(localStorage.getItem('tasks') || '[]'); return tasks.length === n - 1 && count('#list li') === n - 1 && saved.length === n - 1; })()"],
+        ['<p id="date"> shows today\'s date made with new Date()', "/new Date\\(/.test(src) && text('#date').length > 4"]
+      ],
+      hint: 'function save() {\n  localStorage.setItem("tasks", JSON.stringify(tasks));\n}\n\nfunction load() {\n  try {\n    const saved = JSON.parse(localStorage.getItem("tasks"));\n    if (Array.isArray(saved)) return saved;\n  } catch (error) {\n    console.log("Could not load the tasks");\n  }\n  return [ /* your 3 example tasks */ ];\n}\n\n// in render(): a delete button for every task\nconst del = document.createElement("button");\ndel.textContent = "🗑️";\ndel.addEventListener("click", (event) => {\n  event.stopPropagation();\n  tasks.splice(i, 1);\n  update();\n});\nli.append(del);\n\n// call save() inside update()\ndocument.getElementById("date").textContent = new Date().toLocaleDateString();'
+    }
+  ]
+};
