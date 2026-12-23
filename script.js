@@ -430,7 +430,7 @@ function openTryit({ course = null, index = 0, mode = null, ex = 0 }) {
   syncEditor();
   document.title = `${$('#tryitTitle').textContent} | ECOCODE`;
   $('#tryitSave').hidden = Boolean(course);
-  const remote = kind === 'remote' || kind === 'kotlin';
+  const remote = kind === 'remote' || kind === 'kotlin' || kind === 'goplay';
   if (remote) {
     runCounter++;
     if (runAbort) runAbort.abort();
@@ -501,6 +501,8 @@ def _eco_input(prompt=""):
     print(str(prompt) + answer)
     return answer
 builtins.input = _eco_input
+import warnings
+warnings.filterwarnings('ignore', message='.*(non-GUI backend|non-interactive).*')
 
 def _eco_figures():
     import sys
@@ -554,7 +556,9 @@ async function runPython(code, runId) {
   }
   try { const f = py.globals.get('_eco_figures')(); figures = f.toJs(); f.destroy?.(); } catch { figures = []; }
   if (runId !== runCounter) return;
-  let html = lines.map(l => outText(l.s, l.err ? 'err' : '')).join('');
+  const blocks = [];
+  lines.forEach(l => { const last = blocks[blocks.length - 1]; if (last && last.err === Boolean(l.err)) last.s += '\n' + l.s; else blocks.push({ s: l.s, err: Boolean(l.err) }); });
+  let html = blocks.map(b => outText(b.s, b.err ? 'err' : '')).join('');
   if (error) html += outText(error, 'err');
   html += figures.map(b64 => `<img class="py-figure" alt="Chart" src="data:image/png;base64,${b64}">`).join('');
   setOutput(html || outText(t('noOutput'), 'muted'));
@@ -599,9 +603,9 @@ async function runSql(code, runId) {
 async function runOnline(code, runId) {
   showFrame(false);
   const mode = tryit.mode;
-  const kotlin = MODES[mode].kind === 'kotlin';
+  const kind = MODES[mode].kind;
   const started = Date.now();
-  const where = kotlin ? 'play.kotlinlang.org' : 'wandbox.org';
+  const where = kind === 'kotlin' ? 'play.kotlinlang.org' : kind === 'goplay' ? 'go.dev/play' : 'wandbox.org';
   const tick = () => {
     if (runId !== runCounter) return;
     setOutput(`<p class="muted">${esc(t('remoteRunning', { where, s: Math.round((Date.now() - started) / 1000) }))}</p>`);
@@ -611,11 +615,10 @@ async function runOnline(code, runId) {
   if (runAbort) runAbort.abort();
   const controller = new AbortController();
   runAbort = controller;
-  const timeout = setTimeout(() => controller.abort(), 60000);
+  const timeout = setTimeout(() => controller.abort(), 90000);
   try {
-    const result = kotlin
-      ? await RUN.runKotlin(code, $('#tryitStdin').value, controller.signal)
-      : await RUN.runRemote(mode, code, $('#tryitStdin').value, controller.signal);
+    const runner = kind === 'kotlin' ? RUN.runKotlin : kind === 'goplay' ? RUN.runGo : (c, s, sig) => RUN.runRemote(mode, c, s, sig);
+    const result = await runner(code, $('#tryitStdin').value, controller.signal);
     if (runId !== runCounter) return;
     const seconds = ((Date.now() - started) / 1000).toFixed(1);
     const parts = result.parts.length ? result.parts : [{ text: t('noOutput'), cls: 'muted' }];
@@ -624,12 +627,25 @@ async function runOnline(code, runId) {
   } catch (e) {
     if (runId !== runCounter) return;
     const lesson = tryit.course ? lessons[tryit.course][tryit.index] : null;
-    let html = `<p class="note">${esc(controller.signal.aborted ? t('remoteSlow') : t('remoteFail'))}</p>`;
+    const link = MODES[mode].link;
+    let html = `<p class="note">${esc(controller.signal.aborted ? t('remoteSlow') : t('remoteFail'))}${link ? ` ${esc(t('tryHere'))} <a href="${link}" target="_blank" rel="noopener">${esc(link.replace('https://', ''))}</a>` : ''}</p>`;
     if (lesson?.out) html += `<p><strong>${esc(t('cppExpected'))}</strong></p>${outText(lesson.out)}`;
     setOutput(html);
   } finally {
     clearInterval(timer);
     clearTimeout(timeout);
+  }
+}
+
+async function runTs(code, runId) {
+  showFrame(false);
+  setOutput(outText(t('running'), 'muted'));
+  try {
+    const result = await RUN.runTypeScript(code, $('#tryitStdin').value);
+    if (runId !== runCounter) return;
+    setOutput(partsHtml(result.parts.length ? result.parts : [{ text: t('noOutput'), cls: 'muted' }]));
+  } catch {
+    if (runId === runCounter) setOutput(outText(t('loadError'), 'err'));
   }
 }
 
@@ -647,7 +663,8 @@ function runCode() {
   if (kind === 'web') runWeb(code);
   else if (kind === 'python') runPython(code, runCounter);
   else if (kind === 'sql') runSql(code, runCounter);
-  else if (kind === 'remote' || kind === 'kotlin') runOnline(code, runCounter);
+  else if (kind === 'remote' || kind === 'kotlin' || kind === 'goplay') runOnline(code, runCounter);
+  else if (kind === 'ts') runTs(code, runCounter);
   else if (kind === 'json') runLocalText(RUN.runJson, code);
   else if (kind === 'mongo') runLocalText(RUN.runMongo, code);
   else if (kind === 'git') runLocalText(RUN.runGit, code);

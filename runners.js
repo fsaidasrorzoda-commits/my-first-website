@@ -16,13 +16,13 @@
     cpp: { kind: 'remote', label: 'C++', hl: 'cpp', ext: 'cpp', lang: 'C++', file: 'prog.cc' },
     java: { kind: 'remote', label: 'Java', hl: 'clike', ext: 'java', lang: 'Java', file: 'prog.java' },
     csharp: { kind: 'remote', label: 'C#', hl: 'clike', ext: 'cs', lang: 'C#', file: 'prog.cs' },
-    typescript: { kind: 'remote', label: 'TypeScript', hl: 'js', ext: 'ts', lang: 'TypeScript', file: 'prog.ts' },
+    typescript: { kind: 'ts', label: 'TypeScript', hl: 'js', ext: 'ts' },
     node: { kind: 'remote', label: 'Node.js', hl: 'js', ext: 'js', lang: 'JavaScript', file: 'prog.js' },
     php: { kind: 'remote', label: 'PHP', hl: 'clike', ext: 'php', lang: 'PHP', file: 'prog.php' },
     ruby: { kind: 'remote', label: 'Ruby', hl: 'script', ext: 'rb', lang: 'Ruby', file: 'prog.rb' },
-    go: { kind: 'remote', label: 'Go', hl: 'clike', ext: 'go', lang: 'Go', file: 'prog.go' },
+    go: { kind: 'goplay', label: 'Go', hl: 'clike', ext: 'go' },
     rust: { kind: 'remote', label: 'Rust', hl: 'clike', ext: 'rs', lang: 'Rust', file: 'prog.rs' },
-    swift: { kind: 'remote', label: 'Swift', hl: 'clike', ext: 'swift', lang: 'Swift', file: 'prog.swift' },
+    swift: { kind: 'remote', label: 'Swift', hl: 'clike', ext: 'swift', lang: 'Swift', file: 'prog.swift', link: 'https://swiftfiddle.com' },
     r: { kind: 'remote', label: 'R', hl: 'script', ext: 'R', lang: 'R', file: 'prog.R' },
     bash: { kind: 'remote', label: 'Bash / Linux', hl: 'script', ext: 'sh', lang: 'Bash script', file: 'prog.sh' },
     kotlin: { kind: 'kotlin', label: 'Kotlin', hl: 'clike', ext: 'kt' },
@@ -80,9 +80,10 @@
       }).join(' ').slice(0, 2000);
       parent.postMessage({ type: 'ecocode-console', runId, level, text }, '*');
     };
+    const noise = /in-browser Babel transformer|cdn\.tailwindcss\.com should not be used|development build of Vue|Download the React DevTools|You are running Vue in development mode/i;
     ['log', 'info', 'warn', 'error'].forEach(level => {
       const original = console[level].bind(console);
-      console[level] = (...values) => { original(...values); send(level, values); };
+      console[level] = (...values) => { original(...values); if (!noise.test(String(values[0]))) send(level, values); };
     });
     window.addEventListener('error', e => {
       if (e.target && e.target !== window && e.target.tagName) return;
@@ -303,13 +304,23 @@
     const { code, offset } = wrap(mode, source);
     const compiler = await compilerFor(m.lang);
     const options = mode === 'cpp' ? 'warning,gnu++17' : '';
-    const res = await fetch(WANDBOX + 'compile.json', {
-      method: 'POST', signal,
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ compiler, code, stdin: stdin || '', options, save: false })
-    });
+    let res;
+    for (let attempt = 0; attempt < 4; attempt++) {
+      res = await fetch(WANDBOX + 'compile.json', {
+        method: 'POST', signal,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ compiler, code, stdin: stdin || '', options, save: false })
+      });
+      if (res.status !== 429 && res.status < 500) break;
+      const wait = Math.min(10, Number(res.headers.get('Retry-After')) || 3 + attempt * 2);
+      await new Promise((resolve, reject) => {
+        const timer = setTimeout(resolve, wait * 1000);
+        signal?.addEventListener('abort', () => { clearTimeout(timer); reject(new Error('aborted')); }, { once: true });
+      });
+    }
     if (!res.ok) throw new Error('HTTP ' + res.status);
     const j = await res.json();
+    if (/catatonit|failed to exec pid1/.test(j.program_error || '')) throw new Error('service down');
     const parts = [];
     const status = String(j.status ?? '');
     const compileErr = fixLines(j.compiler_error || '', offset);
@@ -319,6 +330,25 @@
     if (j.program_error) parts.push({ text: fixLines(j.program_error, offset).trim(), cls: 'err' });
     if (j.signal) parts.push({ text: 'Signal: ' + j.signal, cls: 'err' });
     return { parts, status, wrapped: offset > 0 };
+  }
+
+
+  /* ---------- Go: the official Go Playground ---------- */
+  async function runGo(source, stdin, signal) {
+    const { code, offset } = wrap('go', source);
+    const res = await fetch('https://play.golang.org/compile', {
+      method: 'POST', signal,
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({ version: '2', body: code, withVet: 'false' })
+    });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const j = await res.json();
+    const parts = [];
+    if (j.Errors) parts.push({ text: fixLines(j.Errors, offset).trim(), cls: 'err' });
+    const out = (j.Events || []).map(e => ({ text: e.Message, cls: e.Kind === 'stderr' ? 'err' : '' }));
+    out.forEach(p => { const last = parts[parts.length - 1]; if (last && last.cls === p.cls && last.go) last.text += p.text; else parts.push({ ...p, go: true }); });
+    parts.forEach(p => { p.text = p.text.replace(/\n$/, ''); delete p.go; });
+    return { parts, status: j.Status ? String(j.Status) : '0' };
   }
 
   /* ---------- Kotlin: JetBrains runner ---------- */
@@ -346,6 +376,67 @@
     if (err) parts.push({ text: decode(err).trim(), cls: 'err' });
     if (j.exception) parts.push({ text: (j.exception.fullName || 'Exception') + ': ' + (j.exception.message || ''), cls: 'err' });
     return { parts };
+  }
+
+
+  /* ---------- TypeScript: types removed in the browser, then run ---------- */
+  let babelPromise = null;
+  function loadBabel() {
+    if (window.Babel) return Promise.resolve(window.Babel);
+    if (!babelPromise) {
+      babelPromise = new Promise((resolve, reject) => {
+        const s = document.createElement('script');
+        s.src = CDN + '@babel/standalone@7.26.4/babel.min.js';
+        s.onload = () => resolve(window.Babel);
+        s.onerror = () => { babelPromise = null; reject(new Error('load failed')); };
+        document.head.append(s);
+      });
+    }
+    return babelPromise;
+  }
+  function runJsSandbox(js, stdin) {
+    return new Promise(resolve => {
+      const id = 'eco' + Math.random().toString(36).slice(2);
+      const parts = [];
+      const frame = document.createElement('iframe');
+      frame.setAttribute('sandbox', 'allow-scripts');
+      frame.style.display = 'none';
+      let finished = false;
+      const finish = () => {
+        if (finished) return;
+        finished = true;
+        window.removeEventListener('message', onMessage);
+        frame.remove();
+        resolve({ parts });
+      };
+      const onMessage = e => {
+        if (e.source !== frame.contentWindow || !e.data || e.data.id !== id) return;
+        if (e.data.type === 'out') parts.push({ text: e.data.text, cls: e.data.err ? 'err' : '' });
+        if (e.data.type === 'done') setTimeout(finish, 400);
+      };
+      window.addEventListener('message', onMessage);
+      const inputs = String(stdin || '').split('\n');
+      const prelude = `const __id=${JSON.stringify(id)};const __send=(t,e)=>parent.postMessage({id:__id,type:'out',text:t,err:e},'*');
+const __fmt=v=>typeof v==='string'?v:(()=>{try{return JSON.stringify(v)}catch(e){return String(v)}})();
+['log','info','warn','error','table'].forEach(l=>{console[l]=(...a)=>__send(a.map(__fmt).join(' '),l==='error'||l==='warn')});
+const __inputs=${JSON.stringify(inputs)};window.prompt=()=>__inputs.shift()??'';
+window.onerror=(m,s,l)=>{__send(String(m).replace(/^Uncaught /,'')+(l?' (line '+l+')':''),true)};
+window.addEventListener('unhandledrejection',e=>__send('Promise error: '+(e.reason&&e.reason.message||e.reason),true));`;
+      frame.srcdoc = `<script>${prelude}<\/script><script>${js.replace(/<\/script/gi, '<\\/script')}\n<\/script><script>setTimeout(()=>parent.postMessage({id:${JSON.stringify(id)},type:'done'},'*'),50)<\/script>`;
+      document.body.append(frame);
+      setTimeout(finish, 8000);
+    });
+  }
+  async function runTypeScript(code, stdin) {
+    const Babel = await loadBabel();
+    let js;
+    try {
+      js = Babel.transform(code, { filename: 'prog.ts', presets: [['typescript', { allExtensions: true }]], sourceType: 'script' }).code;
+    } catch (e) {
+      const m = /\((\d+):(\d+)\)/.exec(e.message);
+      return { parts: [{ text: 'SyntaxError' + (m ? ` (line ${m[1]}, column ${Number(m[2]) + 1})` : '') + ': ' + e.message.replace(/^.*?:\s/, '').split('\n')[0], cls: 'err' }] };
+    }
+    return runJsSandbox(js, stdin);
   }
 
   /* ---------- JSON checker ---------- */
@@ -1080,5 +1171,5 @@
     return { parts };
   }
 
-  ECO.run = { MODES, STARTERS, COURSE_MODE, webDoc, runRemote, runKotlin, runJson, runMongo, runGit, runDocker, wrap, splitStatements };
+  ECO.run = { MODES, STARTERS, COURSE_MODE, webDoc, runRemote, runKotlin, runGo, runTypeScript, runJson, runMongo, runGit, runDocker, wrap, splitStatements };
 })();
