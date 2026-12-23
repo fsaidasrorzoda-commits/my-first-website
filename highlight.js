@@ -69,6 +69,25 @@
     [/#[0-9a-fA-F]{3,8}\b|-?\b\d+(?:\.\d+)?(?:px|em|rem|%|vh|vw|fr|s|ms|deg)?/, 'num']
   ]);
 
+  const clike = lexer([
+    [/\/\/[^\n]*|\/\*[\s\S]*?\*\//, 'com'],
+    [/#\s*(?:include|define|pragma)[^\n]*/, 'pre'],
+    [/"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|`(?:\\.|[^`\\])*`/, 'str'],
+    [words('abstract|as|async|await|bool|boolean|break|byte|case|catch|char|class|const|continue|data|def|default|defer|do|double|dynamic|else|enum|export|extends|false|final|finally|float|fn|for|from|func|fun|go|if|impl|implements|import|in|int|interface|is|let|long|map|match|mod|mut|namespace|new|nil|null|object|override|package|private|protected|pub|public|range|readonly|return|self|short|static|string|String|struct|super|switch|this|throw|throws|trait|true|try|type|typeof|undefined|use|using|val|var|void|when|where|while|with|yield'), 'key'],
+    [/\$[A-Za-z_]\w*/, 'attr'],
+    [/\b\d+(?:\.\d+)?\b/, 'num'],
+    [/\b[A-Za-z_]\w*!?(?=\s*\()/, 'fn']
+  ]);
+
+  const script = lexer([
+    [/#[^\n]*/, 'com'],
+    [/"(?:\\.|[^"\\\n])*"|'[^'\n]*'/, 'str'],
+    [words('if|then|else|elif|fi|for|while|do|done|in|case|esac|function|return|def|end|class|module|puts|print|echo|require|unless|until|yield|nil|true|false|TRUE|FALSE|NULL|library|git|docker|sudo|cd|ls|mkdir|FROM|RUN|COPY|WORKDIR|CMD|EXPOSE|ENV'), 'key'],
+    [/\$\{?[A-Za-z_]\w*\}?|--?[a-zA-Z][\w-]*/, 'attr'],
+    [/\b\d+(?:\.\d+)?\b/, 'num'],
+    [/\b[A-Za-z_.]\w*(?=\s*\()/, 'fn']
+  ]);
+
   function tag(text) {
     const m = /^(<\/?)([\w-]+)([\s\S]*?)(\/?>)$/.exec(text);
     if (!m) return span('tag', text);
@@ -98,12 +117,15 @@
     return out + esc(code.slice(last));
   }
 
-  const langs = { html, web: html, css, javascript: js, js, python, sql, cpp };
+  const langs = { html, web: html, css, javascript: js, js, python, sql, cpp, clike, script, json: js };
 
   window.ECO = window.ECO || {};
   window.ECO.highlight = (code, lang) => {
     const fn = langs[lang];
     try { return fn ? fn(code) : esc(code); } catch { return esc(code); }
   };
-  window.ECO.langOf = courseId => ({ html: 'html', css: 'html', javascript: 'html', python: 'python', sql: 'sql', cpp: 'cpp' })[courseId] || null;
+  window.ECO.langOf = courseId => ({ html: 'html', css: 'html', javascript: 'html', python: 'python', pandas: 'python', sql: 'sql', postgresql: 'sql', cpp: 'cpp',
+    java: 'clike', csharp: 'clike', typescript: 'js', php: 'clike', go: 'clike', rust: 'clike', swift: 'clike', kotlin: 'clike', dart: 'clike',
+    nodejs: 'js', json: 'js', mongodb: 'js', react: 'js', vue: 'html', bootstrap: 'html', tailwind: 'html',
+    ruby: 'script', r: 'script', bash: 'script', linux: 'script', git: 'script', docker: 'script' })[courseId] || null;
 })();

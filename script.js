@@ -258,7 +258,7 @@ function renderLesson(id, index) {
     + (course.full ? `<a class="lesson-link test-link" href="#test/${id}">📝 ${esc(t('courseTest'))}</a>` : '');
   $('#lessonSearch').value = '';
 
-  const canRun = ['web', 'python', 'sql', 'cpp'].includes(course.run);
+  const canRun = Boolean(modeOfCourse(id));
   const body = Array.isArray(lesson.b) ? tr(lesson.b) : lesson.b;
   const lang = ECO.langOf(id);
   const examples = [[t('example'), lesson.code], ...(lesson.ex || [])];
@@ -372,13 +372,11 @@ $('#lessonSearch').addEventListener('input', event => {
 });
 
 /* ---------- Try it Yourself / Code Lab ---------- */
-const LANG_MODES = ['web', 'python', 'sql', 'cpp'];
-const STARTERS = {
-  web: '<!DOCTYPE html>\n<html>\n<head>\n<style>\n  body { font-family: Arial, sans-serif; padding: 20px; }\n  h1 { color: green; }\n  button { background: black; color: white; border: 0; padding: 10px 16px; border-radius: 6px; }\n</style>\n</head>\n<body>\n  <h1>Hello, ECOCODE!</h1>\n  <p id="text">Change this code and click Run.</p>\n  <button onclick="document.getElementById(\'text\').innerHTML = \'You clicked the button!\'">Click me</button>\n  <script>\n    console.log("The page is ready");\n  </script>\n</body>\n</html>',
-  python: 'name = "ECOCODE"\nfor i in range(1, 4):\n    print(f"{i}. Hello from {name}!")',
-  sql: 'SELECT name, city, score\nFROM Students\nORDER BY score DESC;',
-  cpp: '#include <iostream>\nusing namespace std;\n\nint main() {\n  cout << "Hello, ECOCODE!";\n  return 0;\n}'
-};
+const RUN = ECO.run;
+const MODES = RUN.MODES;
+const STARTERS = RUN.STARTERS;
+const LANG_MODES = Object.keys(MODES);
+const modeOfCourse = id => RUN.COURSE_MODE[id] || (LANG_MODES.includes(courses[id]?.run) ? courses[id].run : null);
 const SQL_SEED = `
 CREATE TABLE Students (id INTEGER PRIMARY KEY, name TEXT, age INTEGER, city TEXT, score INTEGER);
 INSERT INTO Students (name, age, city, score) VALUES
@@ -397,6 +395,9 @@ const output = $('#tryitOutput');
 const consoleBox = $('#tryitConsole');
 let tryit = { mode: 'web', course: null, index: 0, original: '' };
 let runCounter = 0;
+let runAbort = null;
+
+$('#tryitMode').innerHTML = LANG_MODES.map(m => `<option value="${m}">${esc(MODES[m].label)}</option>`).join('');
 
 function savedLab() { return readJSON('ecocode-lab'); }
 
@@ -405,16 +406,16 @@ function openTryit({ course = null, index = 0, mode = null, ex = 0 }) {
     const c = courses[course];
     const lesson = lessons[course][index];
     const code = ex && lesson.ex && lesson.ex[ex - 1] ? lesson.ex[ex - 1][1] : lesson.code;
-    tryit = { mode: LANG_MODES.includes(c.run) ? c.run : 'none', course, index, original: code };
+    tryit = { mode: modeOfCourse(course) || 'none', course, index, original: code };
     $('#tryitTitle').textContent = `${c.name} — ${tr(lesson.t)}`;
     $('#tryitBack').textContent = t('backToLesson');
     $('#tryitBack').href = lessonLink(course, index);
     $('#modeWrap').hidden = true;
     editor.value = code;
-    syncEditor();
   } else {
     const saved = savedLab();
-    const chosen = mode || saved.mode || 'web';
+    let chosen = mode || saved.mode || 'web';
+    if (!MODES[chosen]) chosen = 'web';
     tryit = { mode: chosen, course: null, index: 0, original: STARTERS[chosen] };
     $('#tryitTitle').textContent = t('codeLab');
     $('#tryitBack').textContent = '❮ ECOCODE';
@@ -422,11 +423,20 @@ function openTryit({ course = null, index = 0, mode = null, ex = 0 }) {
     $('#modeWrap').hidden = false;
     $('#tryitMode').value = chosen;
     editor.value = typeof saved[chosen] === 'string' ? saved[chosen] : STARTERS[chosen];
-    syncEditor();
   }
+  const kind = MODES[tryit.mode]?.kind;
+  $('#stdinWrap').hidden = !(kind === 'remote' && tryit.mode !== 'bash');
+  $('#tryitStdin').value = '';
+  syncEditor();
   document.title = `${$('#tryitTitle').textContent} | ECOCODE`;
   $('#tryitSave').hidden = Boolean(course);
-  runCode();
+  const remote = kind === 'remote' || kind === 'kotlin';
+  if (remote) {
+    runCounter++;
+    if (runAbort) runAbort.abort();
+    showFrame(false);
+    setOutput(`<p class="note">${esc(t('remoteReady'))}</p>`);
+  } else runCode();
 }
 
 function showFrame(on) {
@@ -436,29 +446,27 @@ function showFrame(on) {
 }
 function setOutput(html) { output.innerHTML = html; }
 function outText(text, cls = '') { return `<pre class="out ${cls}">${esc(text)}</pre>`; }
-
-function consoleCapture(runId) {
-  const send = (level, values) => {
-    const text = values.map(v => {
-      if (typeof v === 'string') return v;
-      try { return JSON.stringify(v); } catch { return String(v); }
-    }).join(' ').slice(0, 2000);
-    parent.postMessage({ type: 'ecocode-console', runId, level, text }, '*');
+function partsHtml(parts) {
+  return parts.map(p => (p.cls === 'note' ? `<p class="note">${esc(p.text)}</p>` : outText(p.text, p.cls || ''))).join('');
+}
+function runMessages() {
+  return {
+    form: t('formSent'), page: t('pageLink'), sample: t('sampleMedia'), noOutput: t('noOutput'),
+    mongoNone: t('mongoNone'), gitSim: t('gitSim'), dockerSim: t('dockerSim'), dockerRunning: t('dockerRunning'),
+    jsonOk: t('jsonOk'), jsonBad: t('jsonBad'), jsonArray: t('jsonArray'), jsonObject: t('jsonObject'), jsonValue: t('jsonValue'),
+    jsonPaths: t('jsonPaths'), jsonEmpty: t('jsonEmpty'), jsonHintQuotes: t('jsonHintQuotes'), jsonHintComma: t('jsonHintComma'), jsonHintKeys: t('jsonHintKeys')
   };
-  ['log', 'info', 'warn', 'error'].forEach(level => {
-    const original = console[level].bind(console);
-    console[level] = (...values) => { original(...values); send(level, values); };
-  });
-  window.addEventListener('error', e => send('error', [e.message + (e.lineno ? ' (line ' + e.lineno + ')' : '')]));
 }
 
 window.addEventListener('message', event => {
   const data = event.data;
-  if (event.source !== frame.contentWindow || data?.type !== 'ecocode-console' || data.runId !== runCounter) return;
+  if (event.source !== frame.contentWindow) return;
+  if (data?.type === 'ecocode-storage' && data.data && typeof data.data === 'object') { writeJSON('ecocode-sandbox', data.data); return; }
+  if (data?.type !== 'ecocode-console' || data.runId !== runCounter) return;
   if (consoleBox.childElementCount >= 200) return;
   const line = document.createElement('div');
-  line.className = data.level === 'error' ? 'err' : data.level === 'warn' ? 'warn' : '';
-  line.textContent = (data.level === 'error' ? '✖ ' : data.level === 'warn' ? '⚠ ' : '› ') + data.text;
+  line.className = data.level === 'error' ? 'err' : data.level === 'warn' ? 'warn' : data.level === 'info' ? 'info' : '';
+  line.textContent = (data.level === 'error' ? '✖ ' : data.level === 'warn' ? '⚠ ' : data.level === 'info' ? 'ℹ ' : '› ') + data.text;
   consoleBox.append(line);
   consoleBox.scrollTop = consoleBox.scrollHeight;
 });
@@ -466,11 +474,7 @@ window.addEventListener('message', event => {
 function runWeb(code) {
   showFrame(true);
   consoleBox.replaceChildren();
-  const boot = `<script>(${consoleCapture.toString()})(${runCounter});<\/script>`;
-  const doc = /<head[^>]*>/i.test(code)
-    ? code.replace(/<head[^>]*>/i, match => match + boot)
-    : boot + code;
-  frame.srcdoc = doc;
+  frame.srcdoc = RUN.webDoc(tryit.mode, code, runCounter, readJSON('ecocode-sandbox'), runMessages());
 }
 
 let pyodidePromise = null;
@@ -486,7 +490,7 @@ function loadScript(src) {
 function getPyodide() {
   if (!pyodidePromise) {
     pyodidePromise = loadScript(PYODIDE_URL + 'pyodide.js')
-      .then(() => loadPyodide({ indexURL: PYODIDE_URL }))
+      .then(() => loadPyodide({ indexURL: PYODIDE_URL, env: { MPLBACKEND: 'AGG' } }))
       .then(py => {
         py.runPython(`
 import builtins, js
@@ -497,6 +501,20 @@ def _eco_input(prompt=""):
     print(str(prompt) + answer)
     return answer
 builtins.input = _eco_input
+
+def _eco_figures():
+    import sys
+    if 'matplotlib.pyplot' not in sys.modules:
+        return []
+    import io, base64
+    import matplotlib.pyplot as plt
+    out = []
+    for n in plt.get_fignums():
+        buf = io.BytesIO()
+        plt.figure(n).savefig(buf, format='png', bbox_inches='tight', dpi=90)
+        out.append(base64.b64encode(buf.getvalue()).decode())
+    plt.close('all')
+    return out
 `);
         return py;
       })
@@ -514,9 +532,16 @@ async function runPython(code, runId) {
   const lines = [];
   py.setStdout({ batched: s => lines.push({ s }) });
   py.setStderr({ batched: s => lines.push({ s, err: true }) });
+  try {
+    if (/^\s*(import|from)\s/m.test(code)) {
+      setOutput(outText(t('loadingPkgs'), 'muted'));
+      await py.loadPackagesFromImports(code);
+      if (runId !== runCounter) return;
+    }
+  } catch { /* unknown packages give a normal ImportError below */ }
   setOutput(outText(t('running'), 'muted'));
   await new Promise(r => setTimeout(r, 20));
-  let error = null;
+  let error = null, figures = [];
   try {
     const scope = py.globals.get('dict')();
     await py.runPythonAsync(code, { globals: scope });
@@ -527,9 +552,11 @@ async function runPython(code, runId) {
     const start = trace.findIndex(l => l.includes('File "<exec>"'));
     error = (start >= 0 ? trace.slice(start) : trace.slice(-3)).join('\n').replace(/File "<exec>", /g, '');
   }
+  try { const f = py.globals.get('_eco_figures')(); figures = f.toJs(); f.destroy?.(); } catch { figures = []; }
   if (runId !== runCounter) return;
   let html = lines.map(l => outText(l.s, l.err ? 'err' : '')).join('');
   if (error) html += outText(error, 'err');
+  html += figures.map(b64 => `<img class="py-figure" alt="Chart" src="data:image/png;base64,${b64}">`).join('');
   setOutput(html || outText(t('noOutput'), 'muted'));
 }
 
@@ -569,22 +596,69 @@ async function runSql(code, runId) {
   setOutput(html);
 }
 
-function runCpp(code) {
+async function runOnline(code, runId) {
   showFrame(false);
-  const lesson = tryit.course ? lessons[tryit.course][tryit.index] : null;
-  let html = `<p class="note">${esc(t('cppNote'))}</p>`;
-  if (lesson?.out) html += `<p><strong>${esc(t('cppExpected'))}</strong></p>${outText(lesson.out)}`;
-  setOutput(html);
+  const mode = tryit.mode;
+  const kotlin = MODES[mode].kind === 'kotlin';
+  const started = Date.now();
+  const where = kotlin ? 'play.kotlinlang.org' : 'wandbox.org';
+  const tick = () => {
+    if (runId !== runCounter) return;
+    setOutput(`<p class="muted">${esc(t('remoteRunning', { where, s: Math.round((Date.now() - started) / 1000) }))}</p>`);
+  };
+  tick();
+  const timer = setInterval(tick, 1000);
+  if (runAbort) runAbort.abort();
+  const controller = new AbortController();
+  runAbort = controller;
+  const timeout = setTimeout(() => controller.abort(), 60000);
+  try {
+    const result = kotlin
+      ? await RUN.runKotlin(code, $('#tryitStdin').value, controller.signal)
+      : await RUN.runRemote(mode, code, $('#tryitStdin').value, controller.signal);
+    if (runId !== runCounter) return;
+    const seconds = ((Date.now() - started) / 1000).toFixed(1);
+    const parts = result.parts.length ? result.parts : [{ text: t('noOutput'), cls: 'muted' }];
+    const status = result.status && result.status !== '0' ? ` · ${t('exitCode', { n: result.status })}` : '';
+    setOutput(partsHtml(parts) + `<p class="muted small-text run-meta">${esc(t('ranOn', { where, s: seconds }))}${esc(status)}</p>`);
+  } catch (e) {
+    if (runId !== runCounter) return;
+    const lesson = tryit.course ? lessons[tryit.course][tryit.index] : null;
+    let html = `<p class="note">${esc(controller.signal.aborted ? t('remoteSlow') : t('remoteFail'))}</p>`;
+    if (lesson?.out) html += `<p><strong>${esc(t('cppExpected'))}</strong></p>${outText(lesson.out)}`;
+    setOutput(html);
+  } finally {
+    clearInterval(timer);
+    clearTimeout(timeout);
+  }
+}
+
+function runLocalText(fn, code) {
+  showFrame(false);
+  try { setOutput(partsHtml(fn(code, runMessages()).parts)); }
+  catch (e) { setOutput(outText(String(e.message || e), 'err')); }
 }
 
 function runCode() {
   runCounter++;
   const code = editor.value;
-  if (tryit.mode === 'web') runWeb(code);
-  else if (tryit.mode === 'python') runPython(code, runCounter);
-  else if (tryit.mode === 'sql') runSql(code, runCounter);
-  else if (tryit.mode === 'cpp') runCpp(code);
-  else { showFrame(false); setOutput(`<p class="note">${esc(t('noRun'))}</p>`); }
+  const m = MODES[tryit.mode];
+  const kind = m ? m.kind : 'none';
+  if (kind === 'web') runWeb(code);
+  else if (kind === 'python') runPython(code, runCounter);
+  else if (kind === 'sql') runSql(code, runCounter);
+  else if (kind === 'remote' || kind === 'kotlin') runOnline(code, runCounter);
+  else if (kind === 'json') runLocalText(RUN.runJson, code);
+  else if (kind === 'mongo') runLocalText(RUN.runMongo, code);
+  else if (kind === 'git') runLocalText(RUN.runGit, code);
+  else if (kind === 'docker') runLocalText(RUN.runDocker, code);
+  else {
+    showFrame(false);
+    const lesson = tryit.course ? lessons[tryit.course][tryit.index] : null;
+    let html = `<p class="note">${esc(t('noRun'))}${m?.link ? ` <a href="${m.link}" target="_blank" rel="noopener">${esc(m.link.replace('https://', ''))}</a>` : ''}</p>`;
+    if (lesson?.out) html += `<p><strong>${esc(t('cppExpected'))}</strong></p>${outText(lesson.out)}`;
+    setOutput(html);
+  }
 }
 
 $('#tryitRun').onclick = runCode;
@@ -597,7 +671,7 @@ $('#tryitSave').onclick = event => {
   if (writeJSON('ecocode-lab', saved)) flash(event.currentTarget, t('saved'), t('save'));
 };
 $('#tryitDownload').onclick = () => {
-  const ext = { web: 'html', python: 'py', sql: 'sql', cpp: 'cpp' }[tryit.mode] || 'txt';
+  const ext = MODES[tryit.mode]?.ext || 'txt';
   const blob = new Blob([editor.value], { type: 'text/plain;charset=utf-8' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
@@ -612,10 +686,9 @@ $('#tryitMode').onchange = event => {
   writeJSON('ecocode-lab', saved);
   location.hash = 'playground/' + event.target.value;
 };
-const MODE_LANG = { web: 'html', python: 'python', sql: 'sql', cpp: 'cpp' };
 function syncEditor() {
   const code = editor.value;
-  $('#editorHl').innerHTML = ECO.highlight(code, MODE_LANG[tryit.mode]) + '\n ';
+  $('#editorHl').innerHTML = ECO.highlight(code, MODES[tryit.mode]?.hl) + '\n ';
   const lines = code.split('\n').length;
   const gutter = $('#editorGutter');
   if (gutter.dataset.n !== String(lines)) {
