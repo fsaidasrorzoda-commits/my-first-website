@@ -1,5 +1,6 @@
 ECO.i18n = {
   en: {
+    tryHere: 'You can also try it here:',
     remoteReady: "Click Run ▶ to compile and run this code on a real compiler (it takes a few seconds).",
     remoteRunning: "Compiling and running on {where}… {s}s",
     ranOn: "Ran on {where} in {s}s",
@@ -61,6 +62,7 @@ ECO.i18n = {
     takeTest: "Take the course test 📝", courseTest: "Course test", testTitle: "{name} Test", testIntro: "Answer {count} questions. Score {pass}% or more to get a certificate.", bestScore: "Your best score: {score}%", viewCertificate: "view certificate", finishTest: "Finish test", newQuestions: "New questions", yourScore: "Your score: {score}% ({right} of {total})", testPassed: "Congratulations! You passed the test. 🎉", testFailed: "You need {pass}% to pass. Read the lessons again and try once more.", getCertificate: "Get my certificate", tryAgain: "Try again", backToCourse: "Back to the course", yourName: "Your Name", certTitle: "Certificate of Completion", certThis: "This certifies that", certText: "has successfully completed the {name} course at ECOCODE with a score of {score}%.", certDate: "Date", certId: "Certificate ID", certNameLabel: "Your full name", print: "Print / Save as PDF", close: "Close", myLearning: "My learning", statLessons: "lessons completed", statExercises: "exercises solved", statCerts: "certificates", noTestYet: "Test not taken yet", continue: "Continue", start: "Start", certificate: "Certificate", resetAll: "Reset all my progress", resetConfirm: "Click again to delete all progress, exercises and test results."
   },
   ru: {
+    tryHere: 'Можно также попробовать здесь:',
     remoteReady: "Нажмите «Запустить ▶», чтобы скомпилировать и выполнить код на настоящем компиляторе (несколько секунд).",
     remoteRunning: "Компиляция и запуск на {where}… {s} с",
     ranOn: "Выполнено на {where} за {s} с",
@@ -122,6 +124,7 @@ ECO.i18n = {
     takeTest: "Пройти тест по курсу 📝", courseTest: "Тест по курсу", testTitle: "Тест: {name}", testIntro: "Ответьте на {count} вопросов. Наберите {pass}% или больше, чтобы получить сертификат.", bestScore: "Ваш лучший результат: {score}%", viewCertificate: "открыть сертификат", finishTest: "Завершить тест", newQuestions: "Новые вопросы", yourScore: "Ваш результат: {score}% ({right} из {total})", testPassed: "Поздравляем! Тест пройден. 🎉", testFailed: "Для прохождения нужно {pass}%. Повторите уроки и попробуйте ещё раз.", getCertificate: "Получить сертификат", tryAgain: "Попробовать снова", backToCourse: "Вернуться к курсу", yourName: "Ваше имя", certTitle: "Сертификат об окончании", certThis: "Настоящим подтверждается, что", certText: "успешно прошёл(а) курс {name} на ECOCODE с результатом {score}%.", certDate: "Дата", certId: "Номер сертификата", certNameLabel: "Ваше полное имя", print: "Печать / Сохранить в PDF", close: "Закрыть", myLearning: "Моё обучение", statLessons: "уроков пройдено", statExercises: "упражнений решено", statCerts: "сертификатов", noTestYet: "Тест ещё не пройден", continue: "Продолжить", start: "Начать", certificate: "Сертификат", resetAll: "Сбросить весь прогресс", resetConfirm: "Нажмите ещё раз, чтобы удалить весь прогресс, упражнения и результаты тестов."
   },
   tg: {
+    tryHere: 'Инчунин дар ин ҷо санҷед:',
     remoteReady: "Барои тартиб додан ва иҷрои код дар компилятори воқеӣ «Иҷро ▶»-ро пахш кунед (чанд сония мегирад).",
     remoteRunning: "Дар {where} тартиб дода ва иҷро мешавад… {s} с",
     ranOn: "Дар {where} дар {s} с иҷро шуд",
